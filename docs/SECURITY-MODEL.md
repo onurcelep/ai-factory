@@ -196,7 +196,9 @@ Workflows: write, and what it produces is a PR a human merges. See
   pins bound each agent's `Bash` surface to the calls its job actually
   makes, with no general shell. The review pin is the tighter of the two
   (named `gh pr` subcommands, not `gh`), since a job with no `contents`
-  write should not regain a general API client.
+  write should not regain a general API client. Its one non-`Bash` entry,
+  the action's inline-comment MCP tool, is bound by the action to the PR
+  under review and can only comment there.
   An allowlist only bounds a session that runs in the `default`
   permission mode. Since `claude-code-action` v1.0.273 (2026-11-12),
   sessions start in **auto mode**, where a safety review can approve calls

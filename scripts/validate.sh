@@ -281,6 +281,10 @@ RA=$(grep -o -- '--allowedTools "[^"]*"' "$T/claude-code-review.yml" | sed 's/^-
 if printf '%s' "$RA" | tr ',' '\n' | grep -qxE 'Bash|Bash\(gh:\*\)'; then
   fail "review allowlist must stay scoped: no bare Bash, no Bash(gh:*)"
 fi
+# In prompt runs the action installs its inline-comment MCP server only when the
+# allowlist names it; code-review --comment posts every finding through it.
+printf '%s' "$RA" | tr ',' '\n' | grep -qx 'mcp__github_inline_comment__create_inline_comment' \
+  || fail "review allowlist must name mcp__github_inline_comment__create_inline_comment (findings have no inline path without it)"
 # Since claude-code-action v1.0.273 sessions start in auto mode, where an
 # allowlist is advisory; only an explicit default permission mode keeps it a bound.
 grep -q -- "claude_args: '[^']*--permission-mode default" "$T/claude-code-review.yml" \
