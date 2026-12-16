@@ -129,7 +129,9 @@ cloud-session steps:
    no plugins from the repo's settings file, so without this step it loads
    `CLAUDE.md` and `docs/memory/` but none of the `factory:*` skills. The
    repo cannot verify this step; every user who runs cloud sessions does
-   it once for themselves.
+   it once for themselves. The account keeps a snapshot of the
+   marketplace: after the marketplace repo changes, refresh it with
+   "Check for updates" under Manage marketplaces on the same page.
 
 ## 7. Report
 
