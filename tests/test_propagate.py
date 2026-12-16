@@ -25,9 +25,9 @@ CLAUDE_TEMPLATE = (
     "## Project\n\n{{PROJECT_CONTENT}}\n"
 )
 SETTINGS_TEMPLATE = json.dumps(
-    {"extraKnownMarketplaces": {"onur": {"source": {"source": "github",
-                                                    "repo": "onurcelep/ai-factory"}}},
-     "enabledPlugins": {"factory@onur": True}},
+    {"extraKnownMarketplaces": {"example": {"source": {"source": "github",
+                                                    "repo": "example/standard"}}},
+     "enabledPlugins": {"factory@example": True}},
     indent=2) + "\n"
 
 
@@ -172,17 +172,17 @@ class TestPlanBoundaries(unittest.TestCase):
         repo = current_repo_files()
         repo[propagate.SETTINGS] = json.dumps({
             "permissions": {"allow": ["Bash(npm test)"]},
-            "extraKnownMarketplaces": {"onur": {"source": {
-                "source": "github", "repo": "onurcelep/ai-factory", "ref": "v0.6.0"}}},
+            "extraKnownMarketplaces": {"example": {"source": {
+                "source": "github", "repo": "example/standard", "ref": "v0.6.0"}}},
             "enabledPlugins": {"local@thing": True},  # factory wiring missing
         }, indent=2) + "\n"
         plan = propagate.plan_stamp(repo, templates(), {}, "0.7.0")
         merged = json.loads(plan.writes[propagate.SETTINGS])
         self.assertEqual(merged["permissions"]["allow"], ["Bash(npm test)"])
         self.assertTrue(merged["enabledPlugins"]["local@thing"])
-        self.assertTrue(merged["enabledPlugins"]["factory@onur"])  # wiring added
+        self.assertTrue(merged["enabledPlugins"]["factory@example"])  # wiring added
         self.assertEqual(
-            merged["extraKnownMarketplaces"]["onur"]["source"]["ref"], "v0.6.0")
+            merged["extraKnownMarketplaces"]["example"]["source"]["ref"], "v0.6.0")
 
 
 class TestRebaseline(unittest.TestCase):
