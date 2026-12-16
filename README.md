@@ -120,7 +120,7 @@ flowchart TD
     end
 
     L1 -->|installs factory@onur| AF
-    C1 -->|syncs factory as factory@synced| AF
+    C1 -->|syncs factory + superpowers<br/>as name@synced| AF
     G1 -->|installs factory@onur| AF
 
     CM["repo CLAUDE.md<br/>(standard block + ## Project)"] --- LOCAL
