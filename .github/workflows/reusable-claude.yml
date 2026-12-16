@@ -54,36 +54,25 @@ jobs:
       # The plugin is installed from the commit this workflow was called at,
       # so a caller that pins `uses: ...@<ref>` pins the skills with the job.
       # The action's plugin_marketplaces input takes no ref on a URL but does
-      # take a local path, and the run's OIDC token is the only place a called
-      # workflow can read its own repository and commit.
-      - name: Find the commit this workflow was called at
-        id: self
-        run: |
-          set -euo pipefail
-          token=$(curl -sS --fail -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=factory-self-ref" | jq -r .value)
-          payload=$(cut -d. -f2 <<<"$token" | tr '_-' '/+')
-          while [ $(( ${#payload} % 4 )) -ne 0 ]; do payload="$payload="; done
-          claims=$(base64 -d <<<"$payload")
-          repo=$(jq -r '.job_workflow_ref | split("/.github/")[0]' <<<"$claims")
-          sha=$(jq -r '.job_workflow_sha' <<<"$claims")
-          case "$sha" in ''|null) echo "::error::No job_workflow_sha claim in the OIDC token."; exit 1 ;; esac
-          echo "Plugin marketplace: $repo at $sha"
-          echo "repo=$repo" >>"$GITHUB_OUTPUT"
-          echo "sha=$sha" >>"$GITHUB_OUTPUT"
-
-      - name: Check out the plugin marketplace at that commit
+      # take a local path. job.workflow_* describe this file, where
+      # github.workflow_* describe the caller.
+      - name: Check out the plugin marketplace at the called commit
         uses: actions/checkout@v7
         with:
-          repository: ${{ steps.self.outputs.repo }}
-          ref: ${{ steps.self.outputs.sha }}
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
           path: .factory-marketplace
           persist-credentials: false
 
       # Outside the workspace, so the agent neither reads it as project
       # content nor commits it.
       - name: Move the marketplace out of the workspace
-        run: mv .factory-marketplace "$RUNNER_TEMP/factory-marketplace"
+        env:
+          MARKETPLACE_REPO: ${{ job.workflow_repository }}
+          MARKETPLACE_SHA: ${{ job.workflow_sha }}
+        run: |
+          echo "Plugin marketplace: $MARKETPLACE_REPO at $MARKETPLACE_SHA"
+          mv .factory-marketplace "$RUNNER_TEMP/factory-marketplace"
 
       - name: Run Claude Code
         id: claude

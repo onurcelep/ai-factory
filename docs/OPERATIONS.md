@@ -342,14 +342,15 @@ moves the pin, and `/factory-update` will show the pin as a local edit to
 keep.
 
 The pin covers the skills as well. The called workflow reads its own
-repository and commit from the run's OIDC token (`job_workflow_ref`,
-`job_workflow_sha`), checks this repo out at that commit and hands the
+repository and commit from the `job` context (`job.workflow_repository`,
+`job.workflow_sha`), checks this repo out at that commit and hands the
 checkout to the action as a local marketplace path. It has to go this
 way round because the action's `plugin_marketplaces` input accepts a URL
 only when it ends in `.git`, with no ref, but passes a local path through
 (`claude-code-action`'s `base-action/src/install-plugins.ts`). The review
 job's second plugin, `code-review`, comes from its own marketplace by URL
-and is not pinned by this.
+and is not pinned by this. The `job.workflow_*` values do not exist on
+GitHub Enterprise Server, so the reusable workflows need github.com.
 
 ### Convergence time per environment
 
