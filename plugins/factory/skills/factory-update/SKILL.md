@@ -102,7 +102,11 @@ workflow changes.
 For `.claude/settings.json`, merge (preserve any repo-added keys); only
 ensure the template's `extraKnownMarketplaces` entry and its
 `enabledPlugins` entries are present and current (the template is the
-source of truth for the marketplace and plugin names). Exception: a
+source of truth for the marketplace and plugin names), and that its
+`SessionStart` hook group tagged `: factory:cloud-plugins` is present
+once: replace an older group with that tag, keep every other hook, and
+carry a marketplace `ref` into the hook's `marketplace add` argument, as
+factory-init describes. Exception: a
 `ref` pin (branch/tag) on the marketplace source is repo-owned (the
 stability opt-in in `docs/OPERATIONS.md`) — never remove it. A marketplace
 source honors `ref` but not `sha` (an exact-commit pin is a plugin-source

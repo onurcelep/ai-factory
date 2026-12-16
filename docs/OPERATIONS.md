@@ -13,7 +13,7 @@ what, if anything, you do.
 
 | What changed in ai-factory | Channel | Reaches CI agents | Reaches local sessions | You do |
 |---|---|---|---|---|
-| **Plugin content** — skills, agents, hooks (`plugins/factory/{skills,agents,hooks}/`) | Plugin marketplace | Automatically, next @claude run (workflows fetch the plugin fresh every run) | After `claude plugin update factory@<marketplace>` (or the periodic cache refresh) | Nothing per repo; update the local plugin per machine, and refresh the account's copy for cloud sessions ([convergence table](#convergence-time-per-environment)) |
+| **Plugin content** — skills, agents, hooks (`plugins/factory/{skills,agents,hooks}/`) | Plugin marketplace | Automatically, next @claude run (workflows fetch the plugin fresh every run) | After `claude plugin update factory@<marketplace>` (or the periodic cache refresh) | Nothing per repo; update the local plugin per machine ([convergence table](#convergence-time-per-environment)) |
 | A **workflow job** — responder, review, smoke test (`.github/workflows/reusable-claude*.yml`) | Reusable workflow, called from each repo | Automatically, next run of the repo's caller | Not applicable | Nothing per repo ([rollback and pin](#a-workflow-change-on-main-breaks-ci-agents)) |
 | A **template** — workflow callers, settings, the `CLAUDE.md` block (`plugins/factory/templates/`) | `/factory-update`, per repo | After the update PR merges | Same | Merge the auto-filed update PR (or run `/factory-update` manually) |
 | A **seeded memory** (`templates/*.md` fact files) | `/factory-init`, new repos only | On repos initialized after the change | Same | Nothing — existing repos own their memory files |
@@ -324,7 +324,7 @@ Unlike the skills channel, this pin does hold for CI.
 | Environment | How it fetches skills | Time to pick up the revert | In-flight work |
 |---|---|---|---|
 | `@claude` GitHub Action (CI agents) | fresh `marketplace add` + `plugin install` at the start of **every** run — no cache, no pin | **Next `@claude` run** after the revert merges | A run already executing keeps the bad skill until it ends |
-| Claude Code **cloud** session | plugin synced from the user's claude.ai account at session start ([README § How it works](../README.md#how-it-works)) | **First new session after the account's snapshot is refreshed**, **per account**. The account holds a snapshot of the marketplace's default branch; a skill-only change needs no version bump to come through. With "Sync automatically" on for the marketplace at claude.ai/customize/plugins (⋯ → Manage marketplaces), a merged pull request that changes files under the plugin folder refreshes the snapshot within seconds (verified live, 2026-12-16). A direct push to the default branch does not (tracked in #74), and the toggle is off unless the user turned it on. In those cases, and whenever in doubt, click **Check for updates** in the same menu | An open session keeps the bad skill for its whole lifetime |
+| Claude Code **cloud** session | the stamped `SessionStart` hook refreshes the marketplace and reinstalls the plugin at **every** session start ([README § How it works](../README.md#how-it-works)) | **Next new session** after the revert merges. Nothing per account, and no version bump needed: the hook reinstalls, so a restored environment cannot keep an old copy. Its output is in `/tmp/factory-cloud-plugins.log` in the session | An open session keeps the bad skill for its whole lifetime |
 | Claude Code **local** session | cached plugin, refreshed on `claude plugin update` or the periodic cache refresh | After `claude plugin update factory@<marketplace>` (or the next periodic refresh), **per machine** | An open session keeps the bad skill for its whole lifetime |
 
 The fleet is healthy once the revert PR is merged **and** every environment
@@ -364,15 +364,14 @@ The pin **survives `/factory-update`**: the settings merge treats a
 marketplace source's `ref` as repo-owned and never removes it
 (`scripts/lib/factory_stamp.py merge-settings`, golden-tested).
 
-**This escape hatch covers local sessions only.** The `@claude`
-Action cannot honor it — its `plugin_marketplaces` input takes a bare
-`.git` URL (above), so a pinned consumer still gets `main`-tracking skills
-in CI. A cloud session does not read the repo's marketplace entry either:
-it gets the plugin from the user's claude.ai account, and a marketplace
-added there cannot be pinned: the dialog accepts a `#ref` suffix on a full
-Git URL, then drops it and follows the default branch (verified live,
-2026-12-16). There is
-therefore no per-repo way to freeze CI or cloud sessions today; keeping
+**This escape hatch covers local and cloud sessions, not CI.** The
+`@claude` Action cannot honor it — its `plugin_marketplaces` input takes a
+bare `.git` URL (above), so a pinned consumer still gets `main`-tracking
+skills in CI. A cloud session ignores the marketplace entry itself, but
+the stamp carries its `ref` into the cloud hook
+(`marketplace add <repo>#<ref>`), and a cloud session started that way
+installs the plugin from that ref (verified live, 2026-12-16). There is
+therefore no per-repo way to freeze CI today; keeping
 ai-factory's `main` known-good (the revert runbook above) is the
 fleet-wide control, and per-repo pinning is a local comfort layer on
 top of it.
