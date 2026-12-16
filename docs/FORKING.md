@@ -46,10 +46,11 @@ around that secret.
 
 A fork can run on **API billing** (metered per token) instead — the
 underlying `claude-code-action` accepts either credential. What to
-change, once, in your fork's templates:
+change, once, in your fork:
 
-1. In `plugins/factory/templates/claude*.yml` (all three workflows),
-   replace the credential line:
+1. In `.github/workflows/reusable-claude*.yml` (all three workflows),
+   replace the credential line, and rename the secret the workflow
+   declares under `workflow_call` to match:
 
    ```yaml
    # subscription (shipped default)
@@ -58,18 +59,21 @@ change, once, in your fork's templates:
    anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
    ```
 
-2. Also update the **silent-failure diagnostic messages** in those
-   templates — they tell the operator to suspect and rotate
+2. In the callers, `plugins/factory/templates/claude*.yml`, pass that
+   secret instead (`ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}`).
+3. Also update the **silent-failure diagnostic messages** in the reusable
+   workflows — they tell the operator to suspect and rotate
    `CLAUDE_CODE_OAUTH_TOKEN` by name, and a playbook that names the wrong
-   secret is worse than none. Search each template for the string and
+   secret is worse than none. Search each file for the string and
    reword to your secret.
-3. Set the secret per repo (`gh secret set ANTHROPIC_API_KEY`) or once at
+4. Set the secret per repo (`gh secret set ANTHROPIC_API_KEY`) or once at
    org level, bump the plugin version, and let propagation (or
-   `/factory-update`) carry it to your fleet.
+   `/factory-update`) carry the callers to your fleet. Set the secret
+   before the caller change merges in a repo.
 
 The validation suite accepts either secret name, so a converted fork
-stays green without patching the suite. Mixed fleets also work — the
-credential is chosen per repo by whatever the stamped workflow names. The
+stays green without patching the suite. The credential is one choice for
+the whole fork, because every repo runs the same reusable workflows. The
 trade-off is purely commercial: subscription runs are capped by your
 plan's limits; API runs are uncapped and metered (watch them with
 `scripts/cost-report.sh`).
@@ -83,9 +87,9 @@ complete list of pin locations:
 
 | What | Where the pin lives | Shipped default |
 |---|---|---|
-| `@claude` issue/PR responder | `plugins/factory/templates/claude.yml` → `claude_args: '--model … --max-turns …'` | Sonnet, turn-capped |
-| Automatic PR review | `plugins/factory/templates/claude-code-review.yml` → `claude_args` | Opus (once per PR, depth pays) |
-| Scheduled smoke probe | `plugins/factory/templates/claude-smoke-test.yml` → `claude_args` | Haiku (a liveness check needs no depth) |
+| `@claude` issue/PR responder | `.github/workflows/reusable-claude.yml` → `claude_args: '--model … --max-turns …'` | Sonnet, turn-capped |
+| Automatic PR review | `.github/workflows/reusable-claude-code-review.yml` → `claude_args` | Opus (once per PR, depth pays) |
+| Scheduled smoke probe | `.github/workflows/reusable-claude-smoke-test.yml` → `claude_args` | Haiku (a liveness check needs no depth) |
 | Routed subagents | `plugins/factory/agents/factory-{implementer,reviewer,researcher}.md` → `model:` frontmatter | haiku / sonnet / opus |
 | The routing *policy* (when to use which) | `plugins/factory/skills/model-routing/SKILL.md` | prose — update it to match your pins |
 
@@ -95,13 +99,14 @@ cap — but never the specific model names, so your choices validate green.
 Keep the *shape* even if you change every name: cheapest for the probe
 and fully-specified implementation, strongest where judgment concentrates
 (the PR review), and don't under-model judgment work — a wrong design
-costs more than any model tier saves. Template edits require a plugin
-version bump (enforced), and propagation carries them to your fleet;
-after any model change, run the
+costs more than any model tier saves. A workflow pin changes for the whole
+fleet at each repo's next run once it is on your fork's `main`, with no
+version bump; after any model change, run the
 [model-transition checklist](OPERATIONS.md#model-transitions) — renamed
 cheaper tiers can leave judgment work under-modeled without anything
 failing loudly.
 
-Per-repo exceptions need no factory machinery: edit that repo's stamped
-workflow directly — `/factory-update` preserves deliberate
-customizations.
+A per-repo exception is no longer an edit in place, because the job is
+not in the repo: that repo replaces the caller with its own full workflow
+(or pins the caller to a commit that has the model it wants).
+`/factory-update` preserves either as a deliberate customization.

@@ -16,8 +16,8 @@ belongs to this repo).
   anything nontrivial. What a merge to `main` triggers (deploy, a separate
   release train, or nothing) is per-repo, under `## Project`.
 - **Model routing: consult the `factory:model-routing` skill** before
-  spawning subagents or editing the model pins in
-  `.github/workflows/claude*.yml`.
+  spawning subagents. The `.github/workflows/claude*.yml` files are
+  callers; the jobs and their model pins live in the marketplace repo.
 - **Durable learnings live in `docs/memory/`** — read its `MEMORY.md`
   index before nontrivial work; record new non-obvious, reusable project
   facts there in the same PR. Rules: `factory:repo-memory` skill. Never

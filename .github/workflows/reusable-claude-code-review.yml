@@ -1,8 +1,10 @@
 name: Reusable Claude Code Review
 
-# workflow_call twin of plugins/factory/templates/claude-code-review.yml: a repository
-# can call this instead of carrying the full copy. The caller keeps the
-# triggers and grants the permission ceiling; the job runs from here.
+# Called by the short claude-code-review.yml that /factory-init stamps into each
+# repository (plugins/factory/templates/claude-code-review.yml). The caller keeps the
+# triggers and grants the permission ceiling; the job lives here, so a
+# change on this repository's default branch reaches every caller at its
+# next run.
 on:
   workflow_call:
     secrets:

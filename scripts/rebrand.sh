@@ -4,7 +4,7 @@
 # Usage: scripts/rebrand.sh <github-owner>/<repo> [marketplace-name]
 #
 # The marketplace name defaults to the GitHub owner. Rewrites every
-# functional reference (manifests, templates, README) and re-runs the
+# functional reference (manifests, templates, workflows, README) and re-runs the
 # validation suite. Idempotent: running it again with the same values
 # changes nothing. Owner/author display names in the two manifests are
 # attribution, not wiring; update them by hand if you want.
@@ -30,6 +30,12 @@ for f in .claude-plugin/marketplace.json \
          plugins/factory/templates/settings.json \
          plugins/factory/templates/claude.yml \
          plugins/factory/templates/claude-code-review.yml \
+         plugins/factory/templates/claude-smoke-test.yml \
+         .github/workflows/claude-code-review.yml \
+         .github/workflows/claude-smoke-test.yml \
+         .github/workflows/reusable-claude.yml \
+         .github/workflows/reusable-claude-code-review.yml \
+         .github/workflows/reusable-claude-smoke-test.yml \
          README.md \
          docs/FORKING.md; do
   sed -i.bak \

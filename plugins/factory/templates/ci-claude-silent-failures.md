@@ -7,8 +7,9 @@ result JSON shows `"is_error": true`, `num_turns: 1`, `total_cost_usd: 0`
 did no work at all, whatever the check color says. Symptoms: an issue
 answered only by "I'll analyze this and get back to you", or a green
 review check with no review comment. The error text is hidden by default;
-add `show_full_output: true` to the workflow (must be merged to the
-default branch to take effect) to see the SDK stream.
+add `show_full_output: true` to the action step of the reusable workflow
+in the marketplace repo (this repo's `claude*.yml` are callers) to see
+the SDK stream, and revert it afterwards.
 
 **Diagnosis order for the instant-`is_error`/$0 signature:**
 

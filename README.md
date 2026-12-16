@@ -2,8 +2,9 @@
 
 Make any GitHub repository agent-ready in one command. This repo is both a
 Claude Code **plugin marketplace** (shared skills that update everywhere at
-once) and a **template source** (workflows, settings, CLAUDE.md stamped
-into each repo). It exists because hand-copying that setup across repos is
+once), a **template source** (settings, CLAUDE.md and short workflow
+callers stamped into each repo) and the home of the **reusable workflows**
+those callers run. It exists because hand-copying that setup across repos is
 how drift happens.
 
 ## Why
@@ -65,7 +66,7 @@ claude  →  /factory-update    # per repo — or enable auto-propagation
 claude  →  /factory-status    # fleet check: which repos are stale
 ```
 
-`/factory-init` stamps the `@claude` workflows, `.claude/settings.json`
+`/factory-init` stamps the `@claude` workflow callers, `.claude/settings.json`
 plugin wiring, a marker-fenced `CLAUDE.md`, `AGENTS.md`, and a
 `docs/memory/` index — then prints the two steps it cannot do for you
 (install the [Claude GitHub App](https://github.com/apps/claude), set the
@@ -89,14 +90,15 @@ for anything missing — reading ahead just saves the round trip.
 
 ## How it works
 
-Two layers with different update semantics:
+Three layers with different update semantics:
 
 | Layer | Lives in | Update model |
 |---|---|---|
 | Skills — `factory-init`, `factory-update`, `factory-status`, `model-routing`, `release-flow`, `repo-memory`, `ci-agent-ops` | `plugins/factory/skills/` | **automatic** — every session fetches the current version at start |
-| Stamped files — workflows, `.claude/settings.json`, `CLAUDE.md`, `AGENTS.md`, `docs/memory/MEMORY.md` | `plugins/factory/templates/` | **snapshot** — frozen per repo until you run `/factory-update` there |
+| Workflow jobs — the `@claude` responder, the PR review, the smoke test | `.github/workflows/reusable-claude*.yml` | **automatic** — each repo's caller runs the version on `main` here at its next run |
+| Stamped files — the workflow callers, `.claude/settings.json`, `CLAUDE.md`, `AGENTS.md`, `docs/memory/MEMORY.md` | `plugins/factory/templates/` | **snapshot** — frozen per repo until you run `/factory-update` there |
 
-CLAUDE.md is the contract between the two: `/factory-update` rewrites only
+CLAUDE.md is the contract between the automatic layers and the snapshot: `/factory-update` rewrites only
 the marker-fenced standard block, and the `## Project` section — the
 repo's own rules and hard-won knowledge — is never touched.
 
@@ -151,8 +153,9 @@ ai-factory/
 ├── docs/                   # one doc per question — see "Where to go" above
 ├── scripts/                # validate.sh, run-evals.py, propagate.py, rebrand.sh,
 │                           #   cost-report.sh
-├── .github/workflows/      # this repo's CI: validate, version-guard,
-│                           #   propagation, frontier audit, dogfooded templates
+├── .github/workflows/      # the reusable workflows every repo calls, plus
+│                           #   this repo's CI: validate, version-guard,
+│                           #   propagation, frontier audit, dogfooded callers
 ├── CLAUDE.md               # agent entry point for working on this repo
 └── CONTRIBUTING.md         # the rules validate.sh enforces, explained
 ```
