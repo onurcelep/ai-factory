@@ -12,7 +12,7 @@ workflow callers stamped into each repo) and the home of the **reusable
 workflows** those callers run.
 
 The name: a plasmid is a small ring of DNA that bacteria pass to each
-other, giving the receiver a new ability. Formerly `ai-factory`.
+other, giving the receiver a new ability.
 
 ## Why
 
