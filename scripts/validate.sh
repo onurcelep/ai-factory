@@ -145,8 +145,17 @@ ok "templates call the reusable workflows"
 # --- Fix: workflows must self-load the factory plugin (Action ignores repo settings.json) ---
 grep -q "factory@$MKT" "$RW/reusable-claude.yml" || fail "claude.yml template must load factory@$MKT via plugins input"
 grep -q "factory@$MKT" "$RW/reusable-claude-code-review.yml" || fail "review template must load factory@$MKT via plugins input"
-grep -q "github.com/$SLUG" "$RW/reusable-claude.yml" || fail "claude.yml template must reference the $SLUG marketplace URL"
-grep -q "github.com/$SLUG" "$RW/reusable-claude-code-review.yml" || fail "review template must reference the $SLUG marketplace URL"
+# The plugin comes from a checkout of this repository at the commit the
+# reusable workflow was called at, so a caller's `@<ref>` pins the skills too.
+# A marketplace URL here would follow the default branch whatever the caller
+# pinned.
+for f in claude.yml claude-code-review.yml; do
+  r="$RW/reusable-$f"
+  grep -q 'job_workflow_sha' "$r" || fail "reusable-$f must read the called commit from the OIDC token (job_workflow_sha)"
+  grep -q 'ref: ${{ steps.self.outputs.sha }}' "$r" || fail "reusable-$f must check the marketplace out at the called commit"
+  grep -q '${{ runner.temp }}/factory-marketplace' "$r" || fail "reusable-$f must install the plugin from the checked-out marketplace"
+  grep -q "github.com/$SLUG" "$r" && fail "reusable-$f must not name the $SLUG marketplace by URL (a URL cannot be pinned)"
+done
 ok "workflow plugin self-loading (repo $SLUG)"
 
 # --- Fix: agent workflows run subagents in the foreground ---

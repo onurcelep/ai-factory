@@ -13,7 +13,7 @@ what, if anything, you do.
 
 | What changed in ai-factory | Channel | Reaches CI agents | Reaches local sessions | You do |
 |---|---|---|---|---|
-| **Plugin content** — skills, agents, hooks (`plugins/factory/{skills,agents,hooks}/`) | Plugin marketplace | Automatically, next @claude run (workflows fetch the plugin fresh every run) | After `claude plugin update factory@<marketplace>` (or the periodic cache refresh) | Nothing per repo; update the local plugin per machine ([convergence table](#convergence-time-per-environment)) |
+| **Plugin content** — skills, agents, hooks (`plugins/factory/{skills,agents,hooks}/`) | Plugin marketplace | Automatically, next @claude run (workflows install the plugin fresh every run, from the commit their caller names, `main` by default) | After `claude plugin update factory@<marketplace>` (or the periodic cache refresh) | Nothing per repo; update the local plugin per machine ([convergence table](#convergence-time-per-environment)) |
 | A **workflow job** — responder, review, smoke test (`.github/workflows/reusable-claude*.yml`) | Reusable workflow, called from each repo | Automatically, next run of the repo's caller | Not applicable | Nothing per repo ([rollback and pin](#a-workflow-change-on-main-breaks-ci-agents)) |
 | A **template** — workflow callers, settings, the `CLAUDE.md` block (`plugins/factory/templates/`) | `/factory-update`, per repo | After the update PR merges | Same | Merge the auto-filed update PR (or run `/factory-update` manually) |
 | A **seeded memory** (`templates/*.md` fact files) | `/factory-init`, new repos only | On repos initialized after the change | Same | Nothing — existing repos own their memory files |
@@ -295,16 +295,13 @@ stability if it wants it.
 2. That is the entire action. Each environment re-converges on its own
    schedule (next table); you never touch consumer repos to fix a bad skill.
 
-**Why revert-on-`main` is the only lever for CI agents.** The `@claude`
-GitHub Action installs the plugin with
-`plugin_marketplaces: https://github.com/onurcelep/ai-factory.git` and runs
-`claude plugin marketplace add <url>` against that URL's **default branch**.
-The Action's input validator rejects any URL that does not end in `.git`
-(`claude-code-action`'s `base-action/src/install-plugins.ts`,
-`MARKETPLACE_URL_REGEX = /^https:\/\/…\.git$/`), so no `#ref` / `?ref=` /
-sha suffix is accepted and a CI run cannot be pointed at a pinned ref. The
-marketplace a CI agent sees is always `main`. Ref-pinning the CI channel is
-**not supported upstream**; reverting `main` is the mechanism.
+**Why revert-on-`main` is the fleet-wide lever for CI agents.** Each CI
+job runs from a reusable workflow here, and that workflow installs the
+plugin from a checkout of this repo at the commit it was called at. The
+stamped callers say `@main`, so the skills a CI agent sees are `main` at
+the moment its run starts, and a revert on `main` reaches every repo at
+its next run. A repo that pinned its callers (next section) does not
+follow the revert; it stays on its pin.
 
 ### A workflow change on main breaks CI agents
 
@@ -314,16 +311,26 @@ each repo is healthy again at its next run. A run already executing
 finishes on the version it started with.
 
 A repo that must not follow `main` pins its callers: replace `@main` in
-the `uses:` lines of its three `claude*.yml` files with a commit SHA of
-this repo. That repo then takes workflow changes only when someone moves
-the pin, and `/factory-update` will show the pin as a local edit to keep.
-Unlike the skills channel, this pin does hold for CI.
+the `uses:` lines of its three `claude*.yml` files with a commit SHA or a
+tag of this repo. That repo then takes workflow changes only when someone
+moves the pin, and `/factory-update` will show the pin as a local edit to
+keep.
+
+The pin covers the skills as well. The called workflow reads its own
+repository and commit from the run's OIDC token (`job_workflow_ref`,
+`job_workflow_sha`), checks this repo out at that commit and hands the
+checkout to the action as a local marketplace path. It has to go this
+way round because the action's `plugin_marketplaces` input accepts a URL
+only when it ends in `.git`, with no ref, but passes a local path through
+(`claude-code-action`'s `base-action/src/install-plugins.ts`). The review
+job's second plugin, `code-review`, comes from its own marketplace by URL
+and is not pinned by this.
 
 ### Convergence time per environment
 
 | Environment | How it fetches skills | Time to pick up the revert | In-flight work |
 |---|---|---|---|
-| `@claude` GitHub Action (CI agents) | fresh `marketplace add` + `plugin install` at the start of **every** run — no cache, no pin | **Next `@claude` run** after the revert merges | A run already executing keeps the bad skill until it ends |
+| `@claude` GitHub Action (CI agents) | checkout of this repo at the commit the reusable workflow was called at, then `marketplace add` + `plugin install` from that checkout at the start of **every** run, no cache | **Next `@claude` run** after the revert merges, for callers on `@main`. A repo with pinned callers stays on its pin | A run already executing keeps the bad skill until it ends |
 | Claude Code **cloud** session | the stamped `SessionStart` hook refreshes the marketplace and reinstalls the plugin at **every** session start ([README § How it works](../README.md#how-it-works)) | **Next new session** after the revert merges. Nothing per account, and no version bump needed: the hook reinstalls, so a restored environment cannot keep an old copy. Its output is in `/tmp/factory-cloud-plugins.log` in the session | An open session keeps the bad skill for its whole lifetime |
 | Claude Code **local** session | cached plugin, refreshed on `claude plugin update` or the periodic cache refresh | After `claude plugin update factory@<marketplace>` (or the next periodic refresh), **per machine** | An open session keeps the bad skill for its whole lifetime |
 
@@ -364,35 +371,24 @@ The pin **survives `/factory-update`**: the settings merge treats a
 marketplace source's `ref` as repo-owned and never removes it
 (`scripts/lib/factory_stamp.py merge-settings`, golden-tested).
 
-**This escape hatch covers local and cloud sessions, not CI.** The
-`@claude` Action cannot honor it — its `plugin_marketplaces` input takes a
-bare `.git` URL (above), so a pinned consumer still gets `main`-tracking
-skills in CI. A cloud session ignores the marketplace entry itself, but
-the stamp carries its `ref` into the cloud hook
-(`marketplace add <repo>#<ref>`), and a cloud session started that way
-installs the plugin from that ref (verified live, 2026-12-16). There is
-therefore no per-repo way to freeze CI today; keeping
-ai-factory's `main` known-good (the revert runbook above) is the
-fleet-wide control, and per-repo pinning is a local comfort layer on
-top of it.
+**This entry covers local and cloud sessions; CI has its own pin.** A
+cloud session ignores the marketplace entry itself, but the stamp carries
+its `ref` into the cloud hook (`marketplace add <repo>#<ref>`), and a
+cloud session started that way installs the plugin from that ref
+(verified live, 2026-12-16). CI agents never read this file; they are
+pinned by the `uses:` line of the callers
+([above](#a-workflow-change-on-main-breaks-ci-agents)). A repo that wants
+all three environments frozen sets both: the `ref` here and the same ref
+on its three callers. Pinning stays opt-in. The stamped default follows
+`main` everywhere, and keeping `main` known-good (the revert runbook
+above) is the fleet-wide control.
 
-**Why there is no `stable`-tag release channel.** The tempting design —
-have workflows fetch the marketplace at a moving `stable` tag and promote
-`main → stable` deliberately — cannot work for CI, because the Action's
-`plugin_marketplaces` input rejects a pinned ref (above). A `stable` tag
-would gate only local sessions while CI kept tracking
-`main`, so it would add a promotion ritual without actually protecting the
-channel that matters most. Rejected in favor of the revert runbook, which
-is one lever that covers the whole fleet.
-
-**Also considered, not chosen: a stable-mirror promotion repo.** A second
-repo whose default branch is only ever fast-forwarded from this one by a
-deliberate promotion act would give CI a real release gate (the Action
-reads the default branch of whatever URL it is given). Rejected for now:
-it adds a second repo, a promotion ritual, and a fleet-wide workflow-URL
-change — permanent upkeep to hedge a risk the revert runbook already
-covers in one merge. Revisit if the fleet grows beyond one operator or
-upstream adds ref support to the Action's `plugin_marketplaces` input.
+**Why there is no `stable`-tag release channel by default.** Callers
+could name a moving `stable` tag that is promoted from `main`
+deliberately. Not chosen: it adds a promotion ritual and a tag that
+freezes the whole fleet on old skills when nobody moves it, to hedge a
+risk the revert runbook covers in one merge. A repo that wants the gate
+can have it for itself by pinning.
 
 Two stamped guards automate what the skill describes, so a bad
 `CLAUDE_CODE_OAUTH_TOKEN` no longer waits for a human to notice a

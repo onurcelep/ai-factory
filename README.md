@@ -118,7 +118,7 @@ flowchart TD
         C1["SessionStart hook in .claude/settings.json<br/>adds the marketplace, reinstalls factory<br/>(the file's own plugin entries install nothing here)"]
     end
     subgraph GHA["@claude GitHub Action"]
-        G1["workflow inputs in claude*.yml:<br/>plugin_marketplaces + plugins<br/>(settings.json is stripped here)"]
+        G1["reusable workflow called by claude*.yml:<br/>checks out ai-factory at the called commit,<br/>installs the plugin from it<br/>(settings.json is stripped here)"]
     end
 
     L1 -->|installs factory@onur| AF

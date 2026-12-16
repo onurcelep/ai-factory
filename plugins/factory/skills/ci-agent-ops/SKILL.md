@@ -15,6 +15,9 @@ permission ceiling and a `uses:` line. The job, its model pin, its
 allowlist and its assertion steps run from
 `.github/workflows/reusable-claude*.yml` on the marketplace repo's default
 branch. A run's log names the exact file and commit on its `Uses:` line.
+The `factory` plugin a run loads comes from that same commit: the job
+checks the marketplace repo out there and installs the plugin from the
+checkout, so a caller pinned to a ref runs that ref's skills.
 A fix to a job is a PR on the marketplace repo and reaches every repo at
 its next run; only triggers and the permission ceiling are changed in the
 repo itself.
