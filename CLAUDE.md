@@ -1,8 +1,8 @@
 # ai-factory — agent notes
 
-This repo IS the standard other repos get stamped with: a skill edit here
-reaches every CI agent in the fleet on its next run, ungated. Work
-accordingly.
+This repo IS the standard other repos get stamped with: a skill edit or
+a change to a reusable workflow here reaches every CI agent in the fleet
+on its next run, ungated. Work accordingly.
 
 **Scope by role:** the gates below bind agents *changing* this repo. If
 you are a read-only agent (the PR reviewer, an auditor), do not attempt
@@ -23,7 +23,8 @@ to catch.
   every skill ships an eval case (`evals/cases/<name>.json`), the plugin
   version bumps only for template changes, dogfooded workflows stay
   byte-identical to their templates, and nothing may hardcode the owner.
-- **Know the layer you're touching:** skills propagate immediately;
+- **Know the layer you're touching:** skills and the reusable workflows
+  (`.github/workflows/reusable-claude*.yml`) propagate immediately;
   templates are version-gated snapshots (`CONTRIBUTING.md` has the
   blast-radius details). For a skill change that guards behavior, run its
   behavioral eval first.
