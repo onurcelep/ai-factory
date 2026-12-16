@@ -53,7 +53,8 @@ claude plugin install factory@onur
 
 # one-time, per claude.ai account — only if you use cloud sessions
 claude.ai/customize/plugins  →  add marketplace onurcelep/ai-factory,
-                                 enable factory (and your process layer)
+                                 enable factory (and your process layer),
+                                 turn on "Sync automatically"
 
 # per repo
 cd my-project && git init
