@@ -7,9 +7,9 @@ callers stamped into each repo) and the home of the **reusable workflows**
 those callers run. It exists because hand-copying that setup across repos is
 how drift happens.
 
-![Flow from ai-factory to a repository and its agents: templates are stamped into the repository and updated by pull request, workflow jobs and skills go straight to the agents at every run or session start, agents read the repository's rules and memory and hand back pull requests that a human merges](docs/images/ai-factory-system.svg)
-
 ## Why
+
+![Before and after. Without ai-factory every repository carries its own copy of the workflows, rules and agent setup, and a fix is made once per repository. With it there is one source: a fix is made once and reaches every repository](docs/images/ai-factory-why.svg)
 
 A stamped repo gets you, in plain terms:
 
@@ -90,6 +90,8 @@ for anything missing — reading ahead just saves the round trip.
 | `bash` + `python3` | only for hacking on this repo itself (`validate.sh`, `rebrand.sh`) | `python3 --version` |
 
 ## How it works
+
+![Flow from ai-factory to a repository and its agents: templates are stamped into the repository and updated by pull request, workflow jobs and skills go straight to the agents at every run or session start, agents read the repository's rules and memory and hand back pull requests that a human merges](docs/images/ai-factory-system.svg)
 
 Three layers with different update semantics:
 
