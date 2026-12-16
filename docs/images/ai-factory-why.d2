@@ -1,10 +1,16 @@
 # Source of ai-factory-why.svg
-# Render: d2 --layout elk --elk-nodeNodeBetweenLayers 45 --elk-padding "[top=44,left=28,bottom=28,right=28]" --theme 0 --pad 24 ai-factory-why.d2 ai-factory-why.svg
+# Render: d2 --theme 0 --pad 24 ai-factory-why.d2 ai-factory-why.svg
+#
+# Fixed grid with spacer cells. Both panels have the same rows, each
+# 594 wide: 3 * 190 + 2 * 12.
 
-direction: down
+grid-rows: 1
+grid-gap: 0
 
 classes: {
-  group: {
+  panel: {
+    grid-columns: 1
+    grid-gap: 12
     style: {
       border-radius: 8
       fill: "#f4f4f1"
@@ -14,9 +20,16 @@ classes: {
       bold: true
     }
   }
+  space: {
+    label: ""
+    style: {
+      fill: transparent
+      stroke: transparent
+    }
+  }
   repo: {
     width: 190
-    height: 104
+    height: 110
     icon.near: top-center
     label.near: bottom-center
     style: {
@@ -30,7 +43,7 @@ classes: {
   }
   drift: {
     width: 190
-    height: 104
+    height: 110
     icon.near: top-center
     label.near: bottom-center
     style: {
@@ -43,23 +56,21 @@ classes: {
       bold: false
     }
   }
-  key: {
-    width: 614
-    height: 122
+  top: {
+    width: 594
+    height: 84
     icon.near: top-center
     label.near: bottom-center
     style: {
       border-radius: 6
-      fill: "#e4eefb"
-      stroke: "#2a78d6"
-      stroke-width: 2
       font-color: "#1a1a18"
       font-size: 14
       bold: true
     }
   }
   note: {
-    width: 614
+    width: 594
+    height: 64
     style: {
       border-radius: 6
       fill: "#fbfbfa"
@@ -85,31 +96,43 @@ classes: {
 }
 
 before: "Without: every repository carries its own copy" {
-  class: group
-  you: "You, by hand" {class: note; height: 122; style.bold: true}
-  a: "Repository A\nits own workflows,\nrules and agent setup" {class: drift; icon: ./icons/copy-amber.svg}
-  b: "Repository B\na copy, edited since" {class: drift; icon: ./icons/copy-amber.svg}
-  c: "Repository C\na copy, missing\nthe last fix" {class: drift; icon: ./icons/copy-amber.svg}
-  cost: "A fix is made once per repository. Nothing tells you which copy is out of date." {class: note}
-  you -> a: {class: hand}
-  you -> b: {class: hand}
-  you -> c: {class: hand}
-  a -> cost: {style.opacity: 0}
-  b -> cost: {style.opacity: 0}
-  c -> cost: {style.opacity: 0}
+  class: panel
+  you: "You, by hand" {class: top; icon: ./icons/copy-amber.svg; style.fill: "#fdf3e1"; style.stroke: "#c98a1b"; style.stroke-width: 2}
+  arrows: {class: space; height: 40}
+  repos: {
+    class: space
+    grid-rows: 1
+    grid-gap: 0
+    a: "Repository A\nits own workflows,\nrules and agent setup" {class: drift; icon: ./icons/repo-amber.svg}
+    s1: {class: space; width: 12}
+    b: "Repository B\na copy,\nedited since" {class: drift; icon: ./icons/repo-amber.svg}
+    s2: {class: space; width: 12}
+    c: "Repository C\na copy, missing\nthe last fix" {class: drift; icon: ./icons/repo-amber.svg}
+  }
+  cost: "A fix is made once per repository.\nNothing tells you which copy is out of date." {class: note}
+  you -> repos.a: {class: hand}
+  you -> repos.b: {class: hand}
+  you -> repos.c: {class: hand}
 }
 
+middle: {class: space; width: 28}
+
 after: "With ai-factory: one source, thin repositories" {
-  class: group
-  source: "ai-factory\nworkflow jobs, skills, templates" {class: key; icon: ./icons/book-blue.svg}
-  a: "Repository A\nshort callers\n+ its own code" {class: repo; icon: ./icons/repo.svg}
-  b: "Repository B\nshort callers\n+ its own code" {class: repo; icon: ./icons/repo.svg}
-  c: "Repository C\nshort callers\n+ its own code" {class: repo; icon: ./icons/repo.svg}
-  gain: "A fix is made once. Jobs and skills reach every repository at its next run;\nanything stamped arrives as a ready pull request. One command lists stale repositories." {class: note}
-  source -> a: {class: auto}
-  source -> b: {class: auto}
-  source -> c: {class: auto}
-  a -> gain: {style.opacity: 0}
-  b -> gain: {style.opacity: 0}
-  c -> gain: {style.opacity: 0}
+  class: panel
+  source: "ai-factory: workflow jobs, skills, templates" {class: top; icon: ./icons/book-blue.svg; style.fill: "#e4eefb"; style.stroke: "#2a78d6"; style.stroke-width: 2}
+  arrows: {class: space; height: 40}
+  repos: {
+    class: space
+    grid-rows: 1
+    grid-gap: 0
+    a: "Repository A\nshort callers\n+ its own code" {class: repo; icon: ./icons/repo.svg}
+    s1: {class: space; width: 12}
+    b: "Repository B\nshort callers\n+ its own code" {class: repo; icon: ./icons/repo.svg}
+    s2: {class: space; width: 12}
+    c: "Repository C\nshort callers\n+ its own code" {class: repo; icon: ./icons/repo.svg}
+  }
+  gain: "A fix is made once and reaches every repository.\nOne command lists the repositories that are behind." {class: note}
+  source -> repos.a: {class: auto}
+  source -> repos.b: {class: auto}
+  source -> repos.c: {class: auto}
 }
