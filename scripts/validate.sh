@@ -60,6 +60,13 @@ case "$HOOK" in *"marketplace add $SLUG;"*) ;; *) fail "the cloud hook must add 
 case "$HOOK" in *"marketplace update $MKT;"*) ;; *) fail "the cloud hook must refresh marketplace '$MKT'" ;; esac
 case "$HOOK" in *"plugin uninstall factory@$MKT;"*"plugin install factory@$MKT;"*) ;; *) fail "the cloud hook must reinstall factory@$MKT (uninstall, then install)" ;; esac
 case "$HOOK" in *'; exit 0') ;; *) fail "the cloud hook must end with exit 0 (it may never fail a session)" ;; esac
+# The README sketches are generated: every .d2 source has its rendered .svg
+# next to it, and the README shows it.
+for d in docs/images/*.d2; do
+  svg="${d%.d2}.svg"
+  [ -s "$svg" ] || fail "$d has no rendered $svg (render command: first lines of the .d2 file)"
+  grep -qF "($svg)" README.md || fail "README.md does not show $svg"
+done
 # factory@$MKT is the only structurally required plugin. Additional enabled
 # plugins (the shipped template also enables superpowers as the author's
 # default process layer) are allowed but intentionally not required by name,

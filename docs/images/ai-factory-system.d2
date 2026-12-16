@@ -1,0 +1,87 @@
+# Source of ai-factory-system.svg
+# Render: d2 --theme 0 --pad 24 ai-factory-system.d2 ai-factory-system.svg
+#
+# Fixed grid. Every row is 960 wide: 3 * 312 + 2 * 12, or 4 * 231 + 3 * 12.
+
+grid-columns: 1
+grid-gap: 14
+
+classes: {
+  layer: {
+    grid-rows: 1
+    grid-gap: 12
+    style: {
+      border-radius: 8
+      fill: "#f4f4f1"
+      stroke: "#c9c9c3"
+      font-color: "#55554f"
+      font-size: 15
+      bold: false
+    }
+  }
+  item: {
+    icon.near: top-center
+    label.near: bottom-center
+    style: {
+      border-radius: 6
+      fill: "#ffffff"
+      stroke: "#8a8a85"
+      font-color: "#1a1a18"
+      font-size: 15
+      bold: false
+    }
+  }
+  key: {
+    icon.near: top-center
+    label.near: bottom-center
+    style: {
+      border-radius: 6
+      fill: "#e4eefb"
+      stroke: "#2a78d6"
+      stroke-width: 2
+      font-color: "#1a1a18"
+      font-size: 15
+      bold: true
+    }
+  }
+  own: {
+    icon.near: top-center
+    label.near: bottom-center
+    style: {
+      border-radius: 6
+      fill: "#fbfbfa"
+      stroke: "#a9a9a3"
+      stroke-dash: 3
+      font-color: "#55554f"
+      font-size: 15
+      bold: false
+    }
+  }
+}
+
+factory: "ai-factory: one public repository that holds the standard" {
+  class: layer
+  skills: "Skills and agents\n(a Claude Code plugin)" {class: key; width: 312; icon: ./icons/book-blue.svg}
+  jobs: "Workflow jobs\n(reusable GitHub workflows)" {class: key; width: 312; icon: ./icons/gear-blue.svg}
+  templates: "Templates\n(files stamped into a repository)" {class: key; width: 312; icon: ./icons/stamp-blue.svg}
+}
+
+repo: "Your repository, after one command: /factory-init" {
+  class: layer
+  callers: "Workflow callers\n(three short files)" {class: item; width: 231; icon: ./icons/call.svg}
+  settings: "Settings\n(which plugin to load)" {class: item; width: 231; icon: ./icons/plug.svg}
+  claude: "CLAUDE.md\n(shared rules)" {class: item; width: 231; icon: ./icons/file.svg}
+  own: "Your code, your rules,\nyour agent memory" {class: own; width: 231; icon: ./icons/code.svg}
+}
+
+agents: "Agents that then work in it, all with the same skills, rules and memory" {
+  class: layer
+  local: "Local session\n(you, at your machine)" {class: item; width: 312; icon: ./icons/laptop.svg}
+  cloud: "Cloud session\n(long, hands-off work)" {class: item; width: 312; icon: ./icons/cloud.svg}
+  ci: "GitHub Action\n(@claude on an issue, review on every PR)" {class: item; width: 312; icon: ./icons/pipeline.svg}
+}
+
+guard: "What stays yours" {
+  class: layer
+  merge: "Agents open pull requests. A human merges every one; no agent can touch main." {class: item; width: 960; icon: ./icons/merge.svg}
+}
