@@ -158,8 +158,8 @@ grep -q "factory@$MKT" "$RW/reusable-claude-code-review.yml" || fail "review tem
 # pinned.
 for f in claude.yml claude-code-review.yml; do
   r="$RW/reusable-$f"
-  grep -q 'job_workflow_sha' "$r" || fail "reusable-$f must read the called commit from the OIDC token (job_workflow_sha)"
-  grep -q 'ref: ${{ steps.self.outputs.sha }}' "$r" || fail "reusable-$f must check the marketplace out at the called commit"
+  grep -q 'repository: ${{ job.workflow_repository }}' "$r" || fail "reusable-$f must check out its own repository (job.workflow_repository)"
+  grep -q 'ref: ${{ job.workflow_sha }}' "$r" || fail "reusable-$f must check the marketplace out at the called commit (job.workflow_sha)"
   grep -q '${{ runner.temp }}/factory-marketplace' "$r" || fail "reusable-$f must install the plugin from the checked-out marketplace"
   grep -q "github.com/$SLUG" "$r" && fail "reusable-$f must not name the $SLUG marketplace by URL (a URL cannot be pinned)"
 done
