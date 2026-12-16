@@ -45,6 +45,15 @@ touching:
   reaches a repo until `/factory-update` runs there (or propagation files
   the update PR). Bump the version, and propagation handles the fleet.
 
+## The sketches
+
+The two diagrams in the README are generated from the `.d2` files in
+`docs/images/` with [D2](https://d2lang.com); the icons they use are in
+`docs/images/icons/`. Edit the `.d2` file, render it with the command in
+its first lines, and commit the `.svg` with it. They are fixed grids
+without arrows: one box per thing a reader has to know, one row per
+layer.
+
 ## PR flow
 
 Branch off `main`, open a PR, let the automatic review run, a human

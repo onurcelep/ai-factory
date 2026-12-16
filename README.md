@@ -7,6 +7,8 @@ callers stamped into each repo) and the home of the **reusable workflows**
 those callers run. It exists because hand-copying that setup across repos is
 how drift happens.
 
+![What ai-factory holds, what a stamped repository gets from it, and the three places agents then work in that repository](docs/images/ai-factory-system.svg)
+
 ## Why
 
 A stamped repo gets you, in plain terms:
@@ -107,28 +109,21 @@ marketplace and plugin entries in the repo's `.claude/settings.json`** but
 does run its hooks (verified live, 2026-12-16), and the `@claude`
 Action **strips that file** altogether (verified live, 2026-07-08):
 
-```mermaid
-flowchart TD
-    AF[("ai-factory repo<br/>(public, GitHub)")]
+![How each part of ai-factory reaches a stamped repository: skills and workflow jobs on their own, stamped files as a pull request, the repository's own content never](docs/images/ai-factory-updates.svg)
 
-    subgraph LOCAL["Local Claude Code session"]
-        L1["~/.claude/settings.json<br/>extraKnownMarketplaces + enabledPlugins"]
-    end
-    subgraph CLOUD["Claude Code cloud session"]
-        C1["SessionStart hook in .claude/settings.json<br/>adds the marketplace, reinstalls factory<br/>(the file's own plugin entries install nothing here)"]
-    end
-    subgraph GHA["@claude GitHub Action"]
-        G1["reusable workflow called by claude*.yml:<br/>checks out ai-factory at the called commit,<br/>installs the plugin from it<br/>(settings.json is stripped here)"]
-    end
+How the plugin gets installed in each place:
 
-    L1 -->|installs factory@onur| AF
-    C1 -->|installs factory@onur| AF
-    G1 -->|installs factory@onur| AF
+- **Local session:** from the marketplace and plugin entries in the
+  repo's `.claude/settings.json`.
+- **Cloud session:** by a `SessionStart` hook in that same file, which
+  adds the marketplace and reinstalls `factory`. The file's own plugin
+  entries install nothing there.
+- **`@claude` GitHub Action:** by the reusable workflow the repo's
+  `claude*.yml` calls. It checks ai-factory out at the called commit and
+  installs the plugin from that checkout.
 
-    CM["repo CLAUDE.md<br/>(standard block + ## Project)"] --- LOCAL
-    CM --- CLOUD
-    CM --- GHA
-```
+All three read the same `CLAUDE.md`: the standard block plus the repo's
+own `## Project` section.
 
 The hook runs at the start of every cloud session and reinstalls `factory`
 from the marketplace's current state, so nobody sets anything up per
@@ -151,7 +146,8 @@ ai-factory/
 │                           #   agents, protect-main hook
 ├── evals/                  # skill eval suite — cases + docs
 ├── tests/                  # unit tests + stamping fixtures
-├── docs/                   # one doc per question — see "Where to go" above
+├── docs/                   # one doc per question — see "Where to go" above;
+│                           #   images/ holds the README sketches and their D2 sources
 ├── scripts/                # validate.sh, run-evals.py, propagate.py, rebrand.sh,
 │                           #   cost-report.sh
 ├── .github/workflows/      # the reusable workflows every repo calls, plus

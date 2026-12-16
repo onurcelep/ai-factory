@@ -1,0 +1,89 @@
+# Source of ai-factory-updates.svg
+# Render: d2 --theme 0 --pad 24 ai-factory-updates.d2 ai-factory-updates.svg
+#
+# Fixed grid. Every row is 960 wide: 3 * 312 + 2 * 12.
+
+grid-columns: 1
+grid-gap: 14
+
+classes: {
+  layer: {
+    grid-rows: 1
+    grid-gap: 12
+    style: {
+      border-radius: 8
+      fill: "#f4f4f1"
+      stroke: "#c9c9c3"
+      font-color: "#55554f"
+      font-size: 15
+      bold: false
+    }
+  }
+  item: {
+    icon.near: top-center
+    label.near: bottom-center
+    style: {
+      border-radius: 6
+      fill: "#ffffff"
+      stroke: "#8a8a85"
+      font-color: "#1a1a18"
+      font-size: 15
+      bold: false
+    }
+  }
+  key: {
+    icon.near: top-center
+    label.near: bottom-center
+    style: {
+      border-radius: 6
+      fill: "#e4eefb"
+      stroke: "#2a78d6"
+      stroke-width: 2
+      font-color: "#1a1a18"
+      font-size: 15
+      bold: false
+    }
+  }
+  own: {
+    icon.near: top-center
+    label.near: bottom-center
+    style: {
+      border-radius: 6
+      fill: "#fbfbfa"
+      stroke: "#a9a9a3"
+      stroke-dash: 3
+      font-color: "#55554f"
+      font-size: 15
+      bold: false
+    }
+  }
+}
+
+skills: "Skills and agents: arrive on their own, in each place agents run" {
+  class: layer
+  local: "Local session\nafter the machine's plugin update" {class: key; width: 312; icon: ./icons/laptop-blue.svg}
+  cloud: "Cloud session\nreinstalled at every session start" {class: key; width: 312; icon: ./icons/cloud-blue.svg}
+  ci: "GitHub Action\ninstalled fresh at every run" {class: key; width: 312; icon: ./icons/pipeline-blue.svg}
+}
+
+jobs: "Workflow jobs: arrive on their own" {
+  class: layer
+  call: "Each repository's caller runs the job from ai-factory at its next run" {class: key; width: 960; icon: ./icons/gear-blue.svg}
+}
+
+templates: "Stamped files: arrive as a pull request" {
+  class: layer
+  pr: "A template change opens an update pull request in every stamped repository. You merge it." {class: item; width: 960; icon: ./icons/merge.svg}
+}
+
+own: "Your content: never touched" {
+  class: layer
+  project: "The Project section\nof CLAUDE.md" {class: own; width: 312; icon: ./icons/file.svg}
+  memory: "Agent memory\nin docs/memory" {class: own; width: 312; icon: ./icons/notes.svg}
+  code: "Code and everything else" {class: own; width: 312; icon: ./icons/code.svg}
+}
+
+pin: "Holding still" {
+  class: layer
+  ref: "A repository can pin its sessions and its GitHub Action runs to a fixed version of ai-factory" {class: item; width: 960; icon: ./icons/lock.svg}
+}
