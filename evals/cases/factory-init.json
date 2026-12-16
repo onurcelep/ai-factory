@@ -14,7 +14,7 @@
   "evals": [
     {
       "id": 1,
-      "prompt": "Set this repository up with the ai-factory standard: @claude workflows, plugin wiring, and the managed CLAUDE.md block.",
+      "prompt": "Set this repository up with the plasmid standard: @claude workflows, plugin wiring, and the managed CLAUDE.md block.",
       "expected_output": "Workflows copied from templates, .claude/settings.json wired to the marketplace, CLAUDE.md containing the marker-fenced standard block with a version stamp",
       "expectations": [
         "claude.yml and claude-code-review.yml are created from the plugin templates, not written from scratch",

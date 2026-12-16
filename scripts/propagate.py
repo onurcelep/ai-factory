@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministic fleet propagation for ai-factory.
+"""Deterministic fleet propagation for plasmid.
 
 For every factory-stamped repo of an owner that is behind the current plugin
 version, this clones the repo, applies the *mechanical* stamp from
@@ -67,8 +67,8 @@ FALLBACK = "fallback"    # deterministic path refused -> @claude issue filed
 CURRENT = "current"      # already on this version
 AHEAD = "ahead"          # stamped from a newer version; never downgraded
 
-GIT_AUTHOR_NAME = "ai-factory propagation"
-GIT_AUTHOR_EMAIL = "ai-factory-propagation@users.noreply.github.com"
+GIT_AUTHOR_NAME = "plasmid propagation"
+GIT_AUTHOR_EMAIL = "plasmid-propagation@users.noreply.github.com"
 
 
 # --------------------------------------------------------------------------
@@ -314,7 +314,7 @@ REBASELINE: the files below did not match any template this repo could have
 been stamped with, so propagation was run with the rebaseline option and
 overwrote them with the current template. Local edits in them are dropped by
 this PR. Read the diff before merging; anything worth keeping must be
-re-applied on top, or belongs in ai-factory's template.
+re-applied on top, or belongs in plasmid's template.
 
 {names}
 
@@ -332,14 +332,14 @@ three-way merged into them instead of overwriting them. The diff shows what
 each merged file keeps that the current template does not have. Check that
 every difference is one this repo means to keep: a textual merge can be clean
 and still wrong, and an edit the whole fleet should have belongs in
-ai-factory's template.
+plasmid's template.
 
 {names}
 
 ```diff
 {diff}
 ```"""
-    return f"""Automatic propagation from ai-factory: this restamps the standard
+    return f"""Automatic propagation from plasmid: this restamps the standard
 files from the templates at plugin version {version}.{rebase_note}{merge_note}
 
 Files in this PR:
@@ -359,7 +359,7 @@ def issue_body(version: str, stamped: str | None, reason: str) -> str:
     aside. Kept as one paragraph: the responder reads it as instructions."""
     why = f"\n\nAutomatic propagation did not open a PR for this repo: {reason}" if reason else ""
     return (
-        f"@claude the ai-factory standard changed on main (now v{version}; this repo "
+        f"@claude the plasmid standard changed on main (now v{version}; this repo "
         f"is stamped {stamped or 'pre-0.5.0'}). Run /factory-update per the "
         "factory:factory-update skill. Your session's plugin cache was installed fresh "
         "from the marketplace at run start, so stamp directly from "
@@ -377,7 +377,7 @@ def issue_body(version: str, stamped: str | None, reason: str) -> str:
 
 
 # --------------------------------------------------------------------------
-# IO layer: git, gh, and the ai-factory checkout.
+# IO layer: git, gh, and the plasmid checkout.
 # --------------------------------------------------------------------------
 
 class CommandError(RuntimeError):
@@ -706,7 +706,7 @@ def propagate_repo(slug: str, stamped: str | None, version: str, root: Path,
                  "-c", f"user.name={GIT_AUTHOR_NAME}",
                  "-c", f"user.email={GIT_AUTHOR_EMAIL}",
                  "commit", "-m", pr_title(version, plan),
-                 "-m", "Restamp the ai-factory standard files from the templates "
+                 "-m", "Restamp the plasmid standard files from the templates "
                        "at this version. Mechanical stamp only; repo-owned "
                        "content is untouched."], cwd=checkout)
             # Fetch the remote branch first so the lease has a value to check:

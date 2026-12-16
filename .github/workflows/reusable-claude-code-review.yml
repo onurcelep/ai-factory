@@ -135,7 +135,7 @@ jobs:
             ${{ runner.temp }}/factory-marketplace
           plugins: |
             code-review@claude-plugins-official
-            factory@onur
+            factory@plasmid
           # --comment is required for the findings to reach the PR: since
           # anthropics/claude-code@6dcc7d8b (2026-02-11, carried over unchanged
           # to claude-plugins-official) the command posts nothing without it,

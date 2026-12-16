@@ -78,6 +78,6 @@ whichever exists (`gh pr list -R <owner>/<repo> --search "factory-update in:titl
 instead of just saying "run it manually".
 
 For fleet **spend** (private, never documented anywhere): run
-`scripts/cost-report.sh` from an ai-factory checkout — it prints the
+`scripts/cost-report.sh` from an plasmid checkout — it prints the
 month's per-repo, per-workflow `total_cost_usd` to the terminal only.
 Usage and cadence: `docs/OPERATIONS.md`.

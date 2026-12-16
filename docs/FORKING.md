@@ -1,4 +1,4 @@
-# Forking ai-factory
+# Forking plasmid
 
 Everything you change once to make this *your* standard: identity,
 process layer, billing, models. For what the defaults are and why, see
@@ -11,9 +11,9 @@ Everything functional is owner-agnostic except two strings — the GitHub
 repo slug and the marketplace name — and one script rewrites both:
 
 ```bash
-gh repo fork onurcelep/ai-factory --clone    # or "Use this template" on GitHub
-cd ai-factory
-./scripts/rebrand.sh <your-github-user>/ai-factory    # optional 2nd arg: marketplace name
+gh repo fork onurcelep/plasmid --clone    # or "Use this template" on GitHub
+cd plasmid
+./scripts/rebrand.sh <your-github-user>/plasmid    # optional 2nd arg: marketplace name
 ```
 
 The script rewrites the manifests, templates, and docs, then re-runs the

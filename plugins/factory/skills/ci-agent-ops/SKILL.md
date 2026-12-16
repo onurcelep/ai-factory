@@ -45,7 +45,7 @@ by artifacts and by the result JSON in the run log:
   which:
   - **Denials > 0: blocked from acting**, and the agent "completed" by
     narrating. Over ~20 means the agent's instructions and its tool
-    allowlist disagree — see the role contracts in ai-factory's
+    allowlist disagree — see the role contracts in plasmid's
     `docs/SECURITY-MODEL.md`.
   - **Denials == 0: it could post and chose not to.** `/code-review` opens
     with an eligibility gate that stops without posting on PRs it reads as

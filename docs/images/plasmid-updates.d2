@@ -1,5 +1,5 @@
-# Source of ai-factory-updates.svg
-# Render: d2 --theme 0 --pad 24 ai-factory-updates.d2 ai-factory-updates.svg
+# Source of plasmid-updates.svg
+# Render: d2 --theme 0 --pad 24 plasmid-updates.d2 plasmid-updates.svg
 #
 # Fixed grid. Every row is 960 wide: 3 * 312 + 2 * 12.
 
@@ -68,7 +68,7 @@ skills: "Skills and agents: arrive on their own, in each place agents run" {
 
 jobs: "Workflow jobs: arrive on their own" {
   class: layer
-  call: "Each repository's caller runs the job from ai-factory at its next run" {class: key; width: 960; icon: ./icons/gear-blue.svg}
+  call: "Each repository's caller runs the job from plasmid at its next run" {class: key; width: 960; icon: ./icons/gear-blue.svg}
 }
 
 templates: "Stamped files: arrive as a pull request" {
@@ -85,5 +85,5 @@ own: "Your content: never touched" {
 
 pin: "Holding still" {
   class: layer
-  ref: "A repository can pin its sessions and its GitHub Action runs to a fixed version of ai-factory" {class: item; width: 960; icon: ./icons/lock.svg}
+  ref: "A repository can pin its sessions and its GitHub Action runs to a fixed version of plasmid" {class: item; width: 960; icon: ./icons/lock.svg}
 }

@@ -1,6 +1,6 @@
 # Security model: trust boundaries for the write-capable agents
 
-Two of ai-factory's four workflows run an agent with `contents: write` and
+Two of plasmid's four workflows run an agent with `contents: write` and
 push rights, and one of those additionally combines `WebSearch`/`WebFetch`
 (a prompt-injection vector) with those rights. This is safe today — but
 only because a specific set of mitigations each hold a specific risk. None

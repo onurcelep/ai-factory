@@ -1,6 +1,6 @@
 ---
 name: factory-update
-description: Refresh the ai-factory standard parts of an already-initialized repo - the @claude workflows, plugin wiring in .claude/settings.json, and the marker-fenced standard block in CLAUDE.md. Use after the ai-factory templates change. Never touches project-specific content.
+description: Refresh the plasmid standard parts of an already-initialized repo - the @claude workflows, plugin wiring in .claude/settings.json, and the marker-fenced standard block in CLAUDE.md. Use after the plasmid templates change. Never touches project-specific content.
 ---
 
 # factory-update
@@ -106,7 +106,11 @@ source of truth for the marketplace and plugin names), and that its
 `SessionStart` hook group tagged `: factory:cloud-plugins` is present
 once: replace an older group with that tag, keep every other hook, and
 carry a marketplace `ref` into the hook's `marketplace add` argument, as
-factory-init describes. Exception: a
+factory-init describes. If the file still enables `factory` from a
+marketplace name the template no longer uses (the marketplace was
+renamed), remove that plugin entry and its marketplace entry, and move a
+`ref` pin it carried to the template's marketplace entry: two enabled
+plugins of the same name collide. Exception: a
 `ref` pin (branch/tag) on the marketplace source is repo-owned (the
 stability opt-in in `docs/OPERATIONS.md`) — never remove it. A marketplace
 source honors `ref` but not `sha` (an exact-commit pin is a plugin-source
@@ -121,7 +125,7 @@ its content and the fact files beside it are repo-owned, like `## Project`.
 
 ## 4. Refresh the CLAUDE.md standard block
 
-The marker-block splice below is encoded as executable truth in `scripts/lib/factory_stamp.py` (`update-splice`) in the ai-factory repo, golden-tested by `scripts/test-stamping.sh` — match its behaviour exactly.
+The marker-block splice below is encoded as executable truth in `scripts/lib/factory_stamp.py` (`update-splice`) in the plasmid repo, golden-tested by `scripts/test-stamping.sh` — match its behaviour exactly.
 
 Extract the text between (and including) the two markers from
 `templates/CLAUDE.md.tmpl`, replace `{{FACTORY_VERSION}}` in it with the

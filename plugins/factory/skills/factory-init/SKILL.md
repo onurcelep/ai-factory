@@ -1,11 +1,11 @@
 ---
 name: factory-init
-description: Stamp the current repository with the standard AI-dev setup - @claude workflows, .claude/settings.json plugin wiring, marker-fenced CLAUDE.md, AGENTS.md. Use when initializing a new repo or onboarding an existing repo onto the ai-factory standard.
+description: Stamp the current repository with the standard AI-dev setup - @claude workflows, .claude/settings.json plugin wiring, marker-fenced CLAUDE.md, AGENTS.md. Use when initializing a new repo or onboarding an existing repo onto the plasmid standard.
 ---
 
 # factory-init
 
-Stamp this repository with the ai-factory standard. Templates live in
+Stamp this repository with the plasmid standard. Templates live in
 `${CLAUDE_PLUGIN_ROOT}/templates/`. Follow the steps in order; never
 overwrite existing content without showing a diff and getting confirmation.
 
@@ -76,7 +76,7 @@ report "already current" and skip; otherwise diff-and-confirm.
 
 ## 4. Stamp CLAUDE.md (three cases)
 
-The mechanical transforms below (marker splice, H1-drop + heading demotion, and the settings merge in step 2) are encoded as executable truth in `scripts/lib/factory_stamp.py` in the ai-factory repo (golden-tested by `scripts/test-stamping.sh`) — match its behaviour exactly.
+The mechanical transforms below (marker splice, H1-drop + heading demotion, and the settings merge in step 2) are encoded as executable truth in `scripts/lib/factory_stamp.py` in the plasmid repo (golden-tested by `scripts/test-stamping.sh`) — match its behaviour exactly.
 
 Markers, verbatim:
 begin: `<!-- factory:standard:begin (managed by /factory-update — do not hand-edit) -->`
