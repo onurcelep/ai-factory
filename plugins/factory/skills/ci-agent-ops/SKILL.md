@@ -158,7 +158,17 @@ Known plumbing facts (why the loop is shaped this way):
   falls out of a misconfiguration disappears when the misconfiguration is
   fixed.
 - `--max-turns` must fit implement-and-PR tasks (~15–25 turns; the
-  template pins 30 as a circuit breaker).
+  responder job carries a higher cap as a circuit breaker, pinned in the
+  reusable workflow).
+- The action skips any run whose caller file differs from the repo's
+  default branch, for manually started runs as well as pull requests. A
+  caller edit, such as pointing `uses:` at a test branch, therefore has
+  to be merged before it can be tried. A smoke test skipped this way
+  fails and files a "CI health" issue although nothing is wrong with the
+  token; close it.
+- Each responder and review run logs `Plugin marketplace: <repo> at
+  <commit>` before the action starts. That is the commit its `factory`
+  skills came from.
 
 ## Incident hygiene
 

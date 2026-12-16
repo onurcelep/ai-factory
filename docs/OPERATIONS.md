@@ -13,9 +13,9 @@ what, if anything, you do.
 
 | What changed in ai-factory | Channel | Reaches CI agents | Reaches local sessions | You do |
 |---|---|---|---|---|
-| **Plugin content** — skills, agents, hooks (`plugins/factory/{skills,agents,hooks}/`) | Plugin marketplace | Automatically, next @claude run (workflows install the plugin fresh every run, from the commit their caller names, `main` by default) | After `claude plugin update factory@<marketplace>` (or the periodic cache refresh) | Nothing per repo; update the local plugin per machine ([convergence table](#convergence-time-per-environment)) |
+| **Plugin content** — skills, agents, hooks (`plugins/factory/{skills,agents,hooks}/`) | Plugin marketplace | Automatically, next @claude run (workflows install the plugin fresh every run, from the commit their caller names, `main` by default) | After `claude plugin update factory@<marketplace>` (or the periodic cache refresh) | Nothing per repo; update the local plugin per machine. Cloud sessions reinstall it at every start ([convergence table](#convergence-time-per-environment)) |
 | A **workflow job** — responder, review, smoke test (`.github/workflows/reusable-claude*.yml`) | Reusable workflow, called from each repo | Automatically, next run of the repo's caller | Not applicable | Nothing per repo ([rollback and pin](#a-workflow-change-on-main-breaks-ci-agents)) |
-| A **template** — workflow callers, settings, the `CLAUDE.md` block (`plugins/factory/templates/`) | `/factory-update`, per repo | After the update PR merges | Same | Merge the auto-filed update PR (or run `/factory-update` manually) |
+| A **template** — workflow callers, settings (plugin entries and the cloud-session hook), the `CLAUDE.md` block (`plugins/factory/templates/`) | `/factory-update`, per repo | After the update PR merges | Same | Merge the auto-filed update PR (or run `/factory-update` manually) |
 | A **seeded memory** (`templates/*.md` fact files) | `/factory-init`, new repos only | On repos initialized after the change | Same | Nothing — existing repos own their memory files |
 | Repo content (`## Project`, `docs/memory/`, code) | None — repo-owned | — | — | Factory never touches it |
 
@@ -30,7 +30,7 @@ story and a stability escape hatch — see
 ### Onboard a brand-new repo
 
 ```
-/factory-init          # stamps workflows, settings, CLAUDE.md, memory index
+/factory-init          # stamps workflow callers, settings, CLAUDE.md, memory index
 ```
 
 Then follow its checklist: install the Claude GitHub App, set
@@ -186,8 +186,8 @@ The version is the propagation trigger and comparison key, so it tracks
 **template state only**: bump it when anything under
 `plugins/factory/templates/` changes, and don't bump it for skill-,
 workflow-job- or doc-only changes — skills and reusable workflows reach
-every CI agent on their next run without a release, and a version bump would file stamp-only update PRs in every
-repo for no delivered change.
+every CI agent on their next run without a release, and a version bump
+would file stamp-only update PRs in every repo for no delivered change.
 
 This rule is enforced, not just documented. The **Version Guard**
 workflow (`.github/workflows/version-guard.yml`) fails any PR whose diff
@@ -254,6 +254,23 @@ Never judge an @claude run by the green check — see the
 diagnosis order, and the smoke-test procedure. Seeded per repo as
 `docs/memory/ci-claude-silent-failures.md`.
 
+Two stamped guards automate what the skill describes, so a bad
+`CLAUDE_CODE_OAUTH_TOKEN` no longer waits for a human to notice a
+missing artifact:
+
+- **`claude-smoke-test.yml`** — a weekly (off-minute cron) plus
+  on-demand (`workflow_dispatch`) liveness probe. It runs a one-turn
+  Haiku "pong" and fails red if the action's `execution_file` result
+  message matches the dead-on-arrival signature (`is_error:true` /
+  `num_turns:1` / `total_cost_usd:0`). Run it manually from the Actions
+  tab right after any token / secret / App change.
+- **Post-run assertions** in the responder and review jobs
+  — after the action step, an assertion parses the same `execution_file`
+  and fails on that exact three-way conjunction, so a dead token turns
+  the very first affected run red instead of green. Honest failures
+  (max-turns, push 403) already report red, so the conjunction is scoped
+  to fire only on the silent case.
+
 ## Model transitions
 
 When the model behind your agents changes — a new family ships, your plan's
@@ -274,8 +291,9 @@ day a transition happens:
    (`reusable-claude.yml`, `reusable-claude-code-review.yml`); agent definitions pin tiers.
    Deprecated names fail loudly, but a *renamed cheaper tier* can leave
    judgment work under-modeled — review pins against the `model-routing`
-   skill's policy, bump the plugin version, and let propagation carry the
-   fix to the fleet.
+   skill's policy. A changed workflow pin reaches the fleet at each repo's
+   next run once it is on `main`, with no version bump; a changed agent
+   pin travels with the plugin.
 4. **Smoke the CI agent** per `factory:ci-agent-ops` — a model swap in the
    Action is exactly the kind of change its silent-failure modes love.
 
@@ -283,8 +301,8 @@ day a transition happens:
 
 Skills auto-propagate from `main` with no version gate (the skills row of
 the five-channel table above). That trades a release step for a rollback
-story. Here is the whole story, and the one opt-in that buys a repo
-stability if it wants it.
+story. Here is the whole story, and the two opt-in pins (one for CI, one
+for local and cloud sessions) that buy a repo stability if it wants it.
 
 ### A skill edit on main breaks CI agents — what do you run?
 
@@ -309,6 +327,13 @@ The same lever, for the same reason: every caller runs
 `reusable-claude*.yml@main`, so the fix is a revert PR on `main` here, and
 each repo is healthy again at its next run. A run already executing
 finishes on the version it started with.
+
+**Trying a workflow change before it is on `main`.** Push the change to
+a branch here and point one repo's caller at it (`uses: ...@<branch>`).
+That caller edit has to be merged to the repo's default branch first: the
+action skips any run whose caller file differs from the default branch,
+for manually started runs as well as pull requests. Put `@main` back
+afterwards.
 
 A repo that must not follow `main` pins its callers: replace `@main` in
 the `uses:` lines of its three `claude*.yml` files with a commit SHA or a
@@ -336,11 +361,12 @@ and is not pinned by this.
 
 The fleet is healthy once the revert PR is merged **and** every environment
 has turned over per the middle column. CI has no cache, so it is the
-fastest to heal (next run); a machine with a long-lived local session, or
-an account whose marketplace snapshot nobody refreshed, is the slowest. The floor is "merge the revert" — there is no faster lever for
-CI, and nothing slower you must wait on beyond a machine's `plugin update`.
+fastest to heal (next run); a machine with a long-lived local session is
+the slowest. The floor is "merge the revert" — there is no faster lever
+for CI, and nothing slower you must wait on beyond a machine's
+`plugin update`.
 
-### Pin a consumer repo to a known-good skills version (opt-in)
+### Pin local and cloud sessions to a known-good skills version (opt-in)
 
 A repo that values stability over freshness can pin the marketplace source
 to a **branch or tag** (a `ref`) in its committed `.claude/settings.json`:
@@ -389,20 +415,3 @@ deliberately. Not chosen: it adds a promotion ritual and a tag that
 freezes the whole fleet on old skills when nobody moves it, to hedge a
 risk the revert runbook covers in one merge. A repo that wants the gate
 can have it for itself by pinning.
-
-Two stamped guards automate what the skill describes, so a bad
-`CLAUDE_CODE_OAUTH_TOKEN` no longer waits for a human to notice a
-missing artifact:
-
-- **`claude-smoke-test.yml`** — a weekly (off-minute cron) plus
-  on-demand (`workflow_dispatch`) liveness probe. It runs a one-turn
-  Haiku "pong" and fails red if the action's `execution_file` result
-  message matches the dead-on-arrival signature (`is_error:true` /
-  `num_turns:1` / `total_cost_usd:0`). Run it manually from the Actions
-  tab right after any token / secret / App change.
-- **Post-run assertions** in the responder and review jobs
-  — after the action step, an assertion parses the same `execution_file`
-  and fails on that exact three-way conjunction, so a dead token turns
-  the very first affected run red instead of green. Honest failures
-  (max-turns, push 403) already report red, so the conjunction is scoped
-  to fire only on the silent case.

@@ -28,9 +28,9 @@ unchanged on any rebranded fork.
 | Auth is either `CLAUDE_CODE_OAUTH_TOKEN` (subscription, shipped default) or `ANTHROPIC_API_KEY` (API-billing forks) | See [FORKING.md § Billing](docs/FORKING.md#billing-subscription-or-api-key) | validate.sh accepts either |
 | Agent instructions that command actions (run a gate, push, commit) must name the roles they bind; load-bearing tool allowlists stay scoped | A read-only agent obeying a change-agent gate fails silently — see [SECURITY-MODEL.md § Role contracts](docs/SECURITY-MODEL.md#role-contracts-instructions--permissions) | validate.sh role-contracts block + the `role: readonly` behavioral eval |
 
-## Changing skills vs. changing templates
+## Changing skills, workflow jobs or templates
 
-The two layers have different blast radii — know which one you're
+The three layers have different blast radii — know which one you're
 touching:
 
 - **Skills** (`plugins/factory/skills/`) propagate from `main` with no
@@ -41,6 +41,12 @@ touching:
   For a skill change that guards *behavior* (release discipline, safety
   rules), run its behavioral eval before merging:
   `python3 scripts/run-evals.py --behavioral <skill>` (spends tokens).
+- **Workflow jobs** (`.github/workflows/reusable-claude*.yml`) propagate
+  the same way: every repo's caller runs the version on `main` at its
+  next run. The PR that changes one is still reviewed by the version on
+  `main`, so its own checks do not exercise the change. Try it from a
+  branch first
+  ([OPERATIONS.md](docs/OPERATIONS.md#a-workflow-change-on-main-breaks-ci-agents)).
 - **Templates** (`plugins/factory/templates/`) are snapshots: nothing
   reaches a repo until `/factory-update` runs there (or propagation files
   the update PR). Bump the version, and propagation handles the fleet.

@@ -22,7 +22,8 @@ Tier 2 is a lexical approximation (stemmed TF-IDF over descriptions). It can't
 judge semantics — that's Tier 3 — but it catches the two failure modes that
 dominate real trigger bugs: a description missing the vocabulary users say,
 and an over-broad description that outranks the right skill. A Tier-2 failure
-usually means *fix the description* (and bump the plugin version), not the eval.
+usually means *fix the description*, not the eval. A skill edit needs no
+version bump; the version tracks template changes only.
 
 ## Why this exists
 

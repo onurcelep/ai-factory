@@ -21,8 +21,9 @@ validation suite (which checks cross-file consistency, not owner literals,
 so it passes for any fork). Review the diff, optionally put your own name
 in the two manifests' owner/author fields, push — then continue from the
 [Quick start](../README.md#quick-start) with your own slug. Keep the fork
-public and secret-free; from there the skills and templates are yours to
-edit.
+public and secret-free: consumer repos call its workflows, check it out
+in CI and clone it in cloud sessions without a token of their own. From
+there the skills, templates and workflows are yours to edit.
 
 ## Swapping the process layer
 
@@ -33,7 +34,9 @@ line above it, now the last entry (JSON forbids a trailing comma); to swap
 it, replace that line in place with your own plugin's
 `"<plugin>@<marketplace>": true` (and add its marketplace under
 `extraKnownMarketplaces`). The validator only requires
-`factory@<marketplace>`, so it stays green either way.
+`factory@<marketplace>`, so it stays green either way. In cloud sessions
+the stamped hook installs `factory` only; a process layer loads there
+when the user has it enabled on their claude.ai account.
 
 ## Billing: subscription or API key
 
@@ -108,5 +111,6 @@ failing loudly.
 
 A per-repo exception is no longer an edit in place, because the job is
 not in the repo: that repo replaces the caller with its own full workflow
-(or pins the caller to a commit that has the model it wants).
+(or pins the caller to a commit that has the model it wants, which also
+holds that repo's CI on that commit's skills).
 `/factory-update` preserves either as a deliberate customization.

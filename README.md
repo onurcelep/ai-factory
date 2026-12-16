@@ -66,7 +66,8 @@ claude  →  /factory-status    # fleet check: which repos are stale
 ```
 
 `/factory-init` stamps the `@claude` workflow callers, `.claude/settings.json`
-plugin wiring, a marker-fenced `CLAUDE.md`, `AGENTS.md`, and a
+plugin wiring (with the hook that installs the plugin in cloud sessions),
+a marker-fenced `CLAUDE.md`, `AGENTS.md`, and a
 `docs/memory/` index — then prints the two steps it cannot do for you
 (install the [Claude GitHub App](https://github.com/apps/claude), set the
 auth secret). It is idempotent and never overwrites existing content
@@ -93,7 +94,7 @@ Three layers with different update semantics:
 
 | Layer | Lives in | Update model |
 |---|---|---|
-| Skills — `factory-init`, `factory-update`, `factory-status`, `model-routing`, `release-flow`, `repo-memory`, `ci-agent-ops` | `plugins/factory/skills/` | **automatic** — every session fetches the current version at start |
+| Skills — `factory-init`, `factory-update`, `factory-status`, `model-routing`, `release-flow`, `repo-memory`, `ci-agent-ops` | `plugins/factory/skills/` | **automatic** — CI runs and cloud sessions install the current version at every start; a local machine after its plugin update |
 | Workflow jobs — the `@claude` responder, the PR review, the smoke test | `.github/workflows/reusable-claude*.yml` | **automatic** — each repo's caller runs the version on `main` here at its next run |
 | Stamped files — the workflow callers, `.claude/settings.json`, `CLAUDE.md`, `AGENTS.md`, `docs/memory/MEMORY.md` | `plugins/factory/templates/` | **snapshot** — frozen per repo until you run `/factory-update` there |
 
@@ -132,7 +133,9 @@ flowchart TD
 
 The hook runs at the start of every cloud session and reinstalls `factory`
 from the marketplace's current state, so nobody sets anything up per
-account for it and a skill change is there at the next session. Other
+account for it and a skill change is there at the next session. A repo
+can hold any of the three roads on a fixed version
+([OPERATIONS.md](docs/OPERATIONS.md#rolling-back-a-bad-skill-and-pinning-against-one)). Other
 plugins the file enables, such as the process layer, are not installed by
 the hook: a cloud session has them only if they are enabled on the user's
 claude.ai account.

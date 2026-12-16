@@ -92,6 +92,14 @@ request in the consumer repo shows it. What bounds that:
 | The action's anti-tamper rule | Unchanged for the caller: a PR in a consumer repo that edits it is not run until it matches the default branch. |
 | Pinning the caller | A repo that must not follow `main` replaces `@main` in its `uses:` lines with a commit SHA. It then takes workflow changes only by editing that pin. The pin covers the `factory` plugin too: the called workflow installs it from this repo at the commit it was called at. |
 
+To find that commit, the responder and review jobs request the run's OIDC
+token and read two claims from it (`job_workflow_ref`,
+`job_workflow_sha`). The token is decoded in the step and goes nowhere
+else; the callers already grant `id-token: write` because the action
+needs it. The marketplace checkout keeps no credentials
+(`persist-credentials: false`) and is moved out of the workspace before
+the agent starts.
+
 This is the position the plugin already holds: skills taken from the same
 commit instruct the same agents at every run. Reusable workflows extend it from
 what the agents are told to how they are launched.
