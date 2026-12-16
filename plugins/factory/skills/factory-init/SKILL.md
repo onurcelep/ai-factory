@@ -104,8 +104,8 @@ rulesets, note in the checklist that the guarantee is convention-only.
 
 ## 6. Manual-steps checklist (print at the end)
 
-Include only the items the preflight flagged, plus the review and smoke
-steps:
+Include only the items the preflight flagged, plus the review, smoke and
+cloud-session steps:
 
 1. Install the Claude GitHub App on this repo: https://github.com/apps/claude
 2. Set the auth secret: `gh secret set CLAUDE_CODE_OAUTH_TOKEN`
@@ -121,6 +121,15 @@ steps:
    write access does not get to spend your `CLAUDE_CODE_OAUTH_TOKEN` until
    you run `gh variable set CLAUDE_TRUSTED_ACTORS --body "alice,bob"`. See
    `docs/SECURITY-MODEL.md`'s `CLAUDE_TRUSTED_ACTORS` section.
+6. Only if you use Claude Code cloud sessions, once per claude.ai account
+   (not per repo): at https://claude.ai/customize/plugins add the
+   marketplace named by `extraKnownMarketplaces.<name>.source.repo` in the
+   stamped `.claude/settings.json` and enable `factory`, plus any other
+   plugin that file enables that you want there. A cloud session installs
+   no plugins from the repo's settings file, so without this step it loads
+   `CLAUDE.md` and `docs/memory/` but none of the `factory:*` skills. The
+   repo cannot verify this step; every user who runs cloud sessions does
+   it once for themselves.
 
 ## 7. Report
 
