@@ -49,6 +49,40 @@ jobs:
         with:
           fetch-depth: 1
 
+      # The plugin is installed from the commit this workflow was called at,
+      # so a caller that pins `uses: ...@<ref>` pins the skills with the job.
+      # The action's plugin_marketplaces input takes no ref on a URL but does
+      # take a local path, and the run's OIDC token is the only place a called
+      # workflow can read its own repository and commit.
+      - name: Find the commit this workflow was called at
+        id: self
+        run: |
+          set -euo pipefail
+          token=$(curl -sS --fail -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=factory-self-ref" | jq -r .value)
+          payload=$(cut -d. -f2 <<<"$token" | tr '_-' '/+')
+          while [ $(( ${#payload} % 4 )) -ne 0 ]; do payload="$payload="; done
+          claims=$(base64 -d <<<"$payload")
+          repo=$(jq -r '.job_workflow_ref | split("/.github/")[0]' <<<"$claims")
+          sha=$(jq -r '.job_workflow_sha' <<<"$claims")
+          case "$sha" in ''|null) echo "::error::No job_workflow_sha claim in the OIDC token."; exit 1 ;; esac
+          echo "Plugin marketplace: $repo at $sha"
+          echo "repo=$repo" >>"$GITHUB_OUTPUT"
+          echo "sha=$sha" >>"$GITHUB_OUTPUT"
+
+      - name: Check out the plugin marketplace at that commit
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ steps.self.outputs.repo }}
+          ref: ${{ steps.self.outputs.sha }}
+          path: .factory-marketplace
+          persist-credentials: false
+
+      # Outside the workspace, so the agent neither reads it as project
+      # content nor commits it.
+      - name: Move the marketplace out of the workspace
+        run: mv .factory-marketplace "$RUNNER_TEMP/factory-marketplace"
+
       - name: Run Claude Code Review
         id: claude-review
         uses: anthropics/claude-code-action@v1
@@ -98,7 +132,7 @@ jobs:
           # redirect to it since anthropics/claude-code@aef1f311bf (2026-10-26).
           plugin_marketplaces: |
             https://github.com/anthropics/claude-plugins-official.git
-            https://github.com/onurcelep/ai-factory.git
+            ${{ runner.temp }}/factory-marketplace
           plugins: |
             code-review@claude-plugins-official
             factory@onur

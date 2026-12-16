@@ -90,10 +90,10 @@ request in the consumer repo shows it. What bounds that:
 | One named secret, no `secrets: inherit` | The called workflow receives the auth secret and nothing else the consumer repo holds. |
 | Invariants 1 to 3 on this repo | `main` here is PR-only, a human merges, and no agent token can push a change under `.github/workflows/`, which is where the reusable workflows live. |
 | The action's anti-tamper rule | Unchanged for the caller: a PR in a consumer repo that edits it is not run until it matches the default branch. |
-| Pinning the caller | A repo that must not follow `main` replaces `@main` in its `uses:` lines with a commit SHA. It then takes workflow changes only by editing that pin. |
+| Pinning the caller | A repo that must not follow `main` replaces `@main` in its `uses:` lines with a commit SHA. It then takes workflow changes only by editing that pin. The pin covers the `factory` plugin too: the called workflow installs it from this repo at the commit it was called at. |
 
-This is the position the plugin already holds: skills fetched from `main`
-instruct the same agents at every run. Reusable workflows extend it from
+This is the position the plugin already holds: skills taken from the same
+commit instruct the same agents at every run. Reusable workflows extend it from
 what the agents are told to how they are launched.
 
 ## The cloud plugin hook: what a stamped repo runs at session start
