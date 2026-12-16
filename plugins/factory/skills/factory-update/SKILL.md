@@ -89,9 +89,16 @@ workflow row of factory-init's step-2 stamp table** (each
 restate the list here; a template workflow added later must ride updates
 without this skill changing. A workflow template with no counterpart in
 the repo is NEW: stamp it (it is part of the standard, not a repo
-extra). Repo-specific additions inside an existing workflow (say, an
-extra `--allowedTools` flag or an extra input) are repo-owned — preserve
-them when applying the template diff and call them out in the report.
+extra). The workflow templates are callers of reusable workflows in the
+marketplace repo. Repo-specific edits to a caller (a `uses:` line pinned
+to a commit, a changed trigger) are repo-owned — preserve them when
+applying the template diff and call them out in the report. A repo file
+that still holds a full job (it has `steps:`) predates the callers: if it
+carries no repo-specific additions, replace it with the caller. If it
+does (say, an extra `--allowedTools` flag), those cannot live in a
+caller: show them and let the user choose between taking the caller and
+dropping them, or keeping the full file, which then no longer follows
+workflow changes.
 For `.claude/settings.json`, merge (preserve any repo-added keys); only
 ensure the template's `extraKnownMarketplaces` entry and its
 `enabledPlugins` entries are present and current (the template is the

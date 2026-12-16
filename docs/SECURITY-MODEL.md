@@ -37,21 +37,21 @@ the value there.
 
 ## Per-workflow trust boundaries
 
-### 1. Responder — `templates/claude.yml` (interactive `@claude`)
+### 1. Responder — `.github/workflows/reusable-claude.yml` (interactive `@claude`)
 
 | Facet | Detail |
 |---|---|
 | **Trigger surface** | Issue/comment/review text containing `@claude` (see the `on:` + `if:` block). On a **public** repo, anyone can *open* an issue — so the text is attacker-controllable. |
-| **Token + effective permissions** | Runs the workflow's `GITHUB_TOKEN`; scopes pinned in the `permissions:` block of `templates/claude.yml` (includes `contents: write`). Model authenticates with the `CLAUDE_CODE_OAUTH_TOKEN` secret. Do not restate the scopes here — read the block. |
+| **Token + effective permissions** | Runs the workflow's `GITHUB_TOKEN`; scopes pinned in the `permissions:` block of the job in `reusable-claude.yml` (includes `contents: write`); the stamped caller `templates/claude.yml` grants the same set as the ceiling. Model authenticates with the `CLAUDE_CODE_OAUTH_TOKEN` secret. Do not restate the scopes here — read the block. |
 | **Injection surfaces** | The triggering issue/comment/PR body (untrusted on public repos); repository file contents the agent reads. |
 | **Mitigation holding each risk** | **Who can actually run it: claude-code-action actor checks** — the action only proceeds for a triggering user with **write access** to the repo, and **rejects bots by default** unless allowlisted (see [Mitigations](#mitigations-what-each-one-is)). So an anonymous public commenter's `@claude` never starts a privileged run. **Who can spend *your* token: the `CLAUDE_TRUSTED_ACTORS` gate** (below) — write access and token-spend are different trust decisions; this workflow's `if:` additionally requires the actor be the repo owner or on that allowlist. **What a run can do to `main`: the require-PR ruleset** (invariant 1). **Irreversible action: human-only merge** (invariant 2). **Self-modification: GitHub's workflow-file push refusal** (invariant 3 below). |
 
-### 2. Review — `templates/claude-code-review.yml` (automatic Opus review)
+### 2. Review — `.github/workflows/reusable-claude-code-review.yml` (automatic Opus review)
 
 | Facet | Detail |
 |---|---|
 | **Trigger surface** | Every `pull_request` event (`opened`/`synchronize`/`ready_for_review`/`reopened`) — see the `on:` block. Unlike the responder, there is no `@claude` text gate at all upstream of the actor check below: any PR fires it. |
-| **Token + effective permissions** | Near-read-only: the `permissions:` block in `templates/claude-code-review.yml` grants no `contents` write — this job cannot push. `pull-requests: write` exists solely for the assertion step's self-report comment (PR comments require this scope, not `issues: write` — verified via a live 403); it adds no capability class the job lacks (the app token already posts the review comment). Read the block for the exact scopes. |
+| **Token + effective permissions** | Near-read-only: the `permissions:` block of the job in `reusable-claude-code-review.yml` (repeated as the ceiling in the stamped caller) grants no `contents` write — this job cannot push. `pull-requests: write` exists solely for the assertion step's self-report comment (PR comments require this scope, not `issues: write` — verified via a live 403); it adds no capability class the job lacks (the app token already posts the review comment). Read the block for the exact scopes. |
 | **Injection surfaces** | The PR diff and PR/issue metadata it reviews — untrusted, since a machine-authored PR is exactly the case this reviews. |
 | **Mitigation holding each risk** | **Who can spend *your* token: the job-level `CLAUDE_TRUSTED_ACTORS` gate** (below) — since this workflow has no actor check upstream (it isn't the `claude-code-action` responder gate, it's a plain `pull_request` trigger), the `if:` on the job itself requires the PR author be the repo owner, on the allowlist, or `claude[bot]`. **Bot-authored PRs still get reviewed: the `allowed_bots: 'claude'` action input** — the action separately rejects non-human actors by default, so the responder's own `claude`-authored proposals are explicitly allowlisted so they are *not* skipped by the action itself (the job-level gate above allowlists the same login so the two don't fight). The blast radius is bounded structurally: **no contents write** means even a fully injected review agent cannot push; the only write surface is comment posting, which the app token already had. **Bounded capability: the scoped `--allowedTools` pin** in the `claude_args` block — the reviewer gets read-only diff inspection plus the `gh pr` subcommands that post its findings, and nothing wider. `gh api` is excluded deliberately: a prefix allowlist cannot pin an api call to a single endpoint, so allowing it would restore the token's full write surface that the `permissions:` block just removed. Read the pin for the exact list. |
 | **What a red check means** | Only that something is wrong: a silent failure, the dead-token signature, or a run that posted no review. A PR editing the review workflow makes the action refuse to run it (invariant 3's sibling: the file must match the default branch); that skip is reported **green** with a `::notice` and the same self-report comment, so the one check that proves a PR was reviewed never cries wolf. A skipped review still means this PR carries no review: the next PR after it merges gets one. |
@@ -75,6 +75,27 @@ the value there.
 | **Injection surfaces** | **The highest-risk combination in the fleet: `WebSearch` + `WebFetch` (fetching arbitrary external pages — a classic prompt-injection channel) together with push rights.** It also reads the full repo history (`fetch-depth: 0`). |
 | **Mitigation holding each risk** | **Bounded capability: the scoped `--allowedTools` pin** in the `claude_args` block — `Bash` is restricted to `git`, `gh`, the repo's own validator, and harmless utilities (no arbitrary shell), so a page that tries to inject "run this command" has no general `Bash` to reach. **`main` is still protected by the ruleset** and **merge is still human-only** (invariants 1 & 2), so even a fully injected audit run can at most push a branch that a human then declines to merge. **No untrusted-text trigger:** unlike the responder, nothing an outside party writes can *start* this run. |
 
+## Reusable workflows: what the callers trust
+
+The responder, the review and the smoke test run in each consumer repo
+from a reusable workflow on this repo's default branch. The stamped file
+in the consumer repo is a caller: triggers, a `permissions:` block, the
+`uses:` line and one secret. So a merge to `main` here changes what runs
+with every consumer repo's `GITHUB_TOKEN` and auth secret, and no pull
+request in the consumer repo shows it. What bounds that:
+
+| Bound | What it holds |
+|---|---|
+| The caller's `permissions:` block | A ceiling. GitHub refuses to start a called job that asks for more, so a change here cannot widen a consumer's token. This is the one place the scopes exist twice; `validate.sh` keeps caller and job equal. |
+| One named secret, no `secrets: inherit` | The called workflow receives the auth secret and nothing else the consumer repo holds. |
+| Invariants 1 to 3 on this repo | `main` here is PR-only, a human merges, and no agent token can push a change under `.github/workflows/`, which is where the reusable workflows live. |
+| The action's anti-tamper rule | Unchanged for the caller: a PR in a consumer repo that edits it is not run until it matches the default branch. |
+| Pinning the caller | A repo that must not follow `main` replaces `@main` in its `uses:` lines with a commit SHA. It then takes workflow changes only by editing that pin. |
+
+This is the position the plugin already holds: skills fetched from `main`
+instruct the same agents at every run. Reusable workflows extend it from
+what the agents are told to how they are launched.
+
 ## The `CLAUDE_TRUSTED_ACTORS` gate: write access ≠ token spend
 
 GitHub write access and "may run agents on the repo owner's
@@ -86,7 +107,7 @@ no longer narrow enough: that collaborator's `@claude` comment, or their
 plain PR against the review workflow, would run against *your*
 subscription token, not theirs.
 
-Both `templates/claude.yml` and `templates/claude-code-review.yml` add a
+Both `reusable-claude.yml` and `reusable-claude-code-review.yml` add a
 job-level `if:` on top of the action's own check:
 
 ```
@@ -163,9 +184,10 @@ The contract rules, in force:
 Independent of the tokens above, GitHub rejects any push that modifies
 `.github/workflows/**` unless the pushing token carries the `workflow`
 scope — which neither the workflow `GITHUB_TOKEN` nor the Claude App token
-has. So no agent in the fleet can rewrite its own triggers or permissions;
-workflow changes are always applied by a human under an account that has
-the scope. (This is also why the `@claude` fallback route of propagation
+has. So no agent in the fleet can rewrite its own triggers or permissions,
+and no agent working on this repo can rewrite the reusable workflows the
+fleet calls; workflow changes are always applied by a human under an
+account that has the scope. (This is also why the `@claude` fallback route of propagation
 delivers everything *except* workflow-file changes, and reports their diff
 instead. The deterministic route is not an agent: it runs a shell script
 under the human-created `FACTORY_PROPAGATE_TOKEN`, which does carry
@@ -222,6 +244,7 @@ what you are giving up:
 | Drop `--permission-mode default` from a pinned job's `claude_args` | The allowlist itself — under the action's auto-mode default it becomes advisory, and calls outside it can run. |
 | Widen review `--allowedTools` to `Bash(gh:*)` or bare `Bash` | The bound on an agent whose only input is an untrusted diff — `gh api` reaches every endpoint the token can write, undoing the read-only `permissions:` block. |
 | Give the workflow/App token `workflow` scope | Invariant 3 — agents can rewrite their own triggers and permissions. |
+| Use `secrets: inherit` in a caller, or grant it more `permissions:` than the called job declares | The bounds on what a change to a reusable workflow can reach in a consumer repo. |
 | Merge PRs by bot/automation instead of a human | Invariant 2 — the one human checkpoint on irreversible change. This includes teaching propagation to merge the PRs it opens: it opens them precisely because a human has to see them. |
 | Scope `FACTORY_PROPAGATE_TOKEN` to "all repositories" instead of a list | The propagation blast radius: the repo list is what bounds a token that can push branches and open PRs across the fleet. |
 | Set `CLAUDE_TRUSTED_ACTORS` to `*`, or drop the job-level `if:` gate | Every write-access collaborator can spend the repo owner's `CLAUDE_CODE_OAUTH_TOKEN` — the gap this mitigation exists to close. |

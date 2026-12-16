@@ -35,6 +35,9 @@ ok "shared skills"
 
 # --- Task 3: templates ---
 T=plugins/factory/templates
+# The three workflow templates are short callers; the jobs they run live in
+# reusable workflows here. Content invariants are checked where the job is.
+RW=.github/workflows
 for f in claude.yml claude-code-review.yml claude-smoke-test.yml settings.json CLAUDE.md.tmpl AGENTS.md.tmpl MEMORY.md.tmpl ci-claude-silent-failures.md; do
   [ -f "$T/$f" ] || fail "$T/$f missing"
 done
@@ -52,16 +55,16 @@ grep -qF '<!-- factory:standard:end -->' "$T/CLAUDE.md.tmpl" || fail "CLAUDE.md.
 # Either credential is valid: CLAUDE_CODE_OAUTH_TOKEN (subscription, the
 # shipped default) or ANTHROPIC_API_KEY (API-billing forks) — see
 # docs/FORKING.md "Billing: subscription or API key".
-grep -qE 'CLAUDE_CODE_OAUTH_TOKEN|ANTHROPIC_API_KEY' "$T/claude.yml" || fail "claude.yml must wire an auth secret (CLAUDE_CODE_OAUTH_TOKEN or ANTHROPIC_API_KEY)"
+grep -qE 'CLAUDE_CODE_OAUTH_TOKEN|ANTHROPIC_API_KEY' "$RW/reusable-claude.yml" || fail "claude.yml must wire an auth secret (CLAUDE_CODE_OAUTH_TOKEN or ANTHROPIC_API_KEY)"
 # Models are a fork-class choice (docs/FORKING.md "Choosing your models"):
 # the suite
 # enforces the incident-earned invariants — every workflow pins a model
 # explicitly and probe/responder runs are turn-capped — never the author's
 # specific model names, so a fork can reroute models without patching this.
-grep -qE -- '--model [^ '"'"']+' "$T/claude.yml" || fail "claude.yml must pin a model explicitly (--model ...)"
-grep -qE -- '--max-turns [0-9]+' "$T/claude.yml" || fail "claude.yml must carry a turn cap (--max-turns N)"
-grep -qE -- '--model [^ '"'"']+' "$T/claude-code-review.yml" || fail "review workflow must pin a model explicitly (--model ...)"
-grep -q 'cancel-in-progress: true' "$T/claude-code-review.yml" || fail "review workflow must cancel superseded runs"
+grep -qE -- '--model [^ '"'"']+' "$RW/reusable-claude.yml" || fail "claude.yml must pin a model explicitly (--model ...)"
+grep -qE -- '--max-turns [0-9]+' "$RW/reusable-claude.yml" || fail "claude.yml must carry a turn cap (--max-turns N)"
+grep -qE -- '--model [^ '"'"']+' "$RW/reusable-claude-code-review.yml" || fail "review workflow must pin a model explicitly (--model ...)"
+grep -q 'cancel-in-progress: true' "$RW/reusable-claude-code-review.yml" || fail "review workflow must cancel superseded runs"
 grep -q 'docs/memory' "$T/CLAUDE.md.tmpl" || fail "CLAUDE.md.tmpl standard block must point at docs/memory"
 grep -q 'factory:version {{FACTORY_VERSION}}' "$T/CLAUDE.md.tmpl" || fail "CLAUDE.md.tmpl must carry the version stamp placeholder"
 grep -q 'factory:repo-memory' "$T/MEMORY.md.tmpl" || fail "MEMORY.md.tmpl must reference the repo-memory skill"
@@ -70,14 +73,14 @@ grep -q 'factory:ci-agent-ops' "$T/ci-claude-silent-failures.md" || fail "seeded
 # Silent-failure detection (issue #17): a scheduled smoke test + post-run
 # assertions on the dead-on-arrival signature. Both the scheduled probe and
 # the assertion steps parse the action's documented `execution_file` output.
-grep -qE -- '--model [^ '"'"']+' "$T/claude-smoke-test.yml" || fail "smoke-test workflow must pin a model explicitly (--model ...)"
-grep -qE -- '--max-turns [0-9]+' "$T/claude-smoke-test.yml" || fail "smoke-test workflow must carry a turn cap (--max-turns N)"
+grep -qE -- '--model [^ '"'"']+' "$RW/reusable-claude-smoke-test.yml" || fail "smoke-test workflow must pin a model explicitly (--model ...)"
+grep -qE -- '--max-turns [0-9]+' "$RW/reusable-claude-smoke-test.yml" || fail "smoke-test workflow must carry a turn cap (--max-turns N)"
 grep -q 'cron:' "$T/claude-smoke-test.yml" || fail "smoke-test workflow must run on a schedule (off-minute cron)"
-grep -q 'cancel-in-progress: true' "$T/claude-smoke-test.yml" || fail "smoke-test workflow must use a concurrency group"
-grep -q 'execution_file' "$T/claude-smoke-test.yml" || fail "smoke-test workflow must assert on the action's execution_file output"
-grep -q 'is_error' "$T/claude-smoke-test.yml" || fail "smoke-test workflow must check the dead-on-arrival is_error signature"
-grep -q 'execution_file' "$T/claude.yml" || fail "claude.yml must assert on the action's execution_file output"
-grep -q 'execution_file' "$T/claude-code-review.yml" || fail "review workflow must assert on the action's execution_file output"
+grep -q 'cancel-in-progress: true' "$RW/reusable-claude-smoke-test.yml" || fail "smoke-test workflow must use a concurrency group"
+grep -q 'execution_file' "$RW/reusable-claude-smoke-test.yml" || fail "smoke-test workflow must assert on the action's execution_file output"
+grep -q 'is_error' "$RW/reusable-claude-smoke-test.yml" || fail "smoke-test workflow must check the dead-on-arrival is_error signature"
+grep -q 'execution_file' "$RW/reusable-claude.yml" || fail "claude.yml must assert on the action's execution_file output"
+grep -q 'execution_file' "$RW/reusable-claude-code-review.yml" || fail "review workflow must assert on the action's execution_file output"
 ok "templates"
 
 # --- Task 4: factory-init skill ---
@@ -107,35 +110,38 @@ for w in .github/workflows/*.yml; do
 done
 ok "dogfooded workflows match templates"
 
-# --- Reusable workflows: same jobs as the stamped templates ---
-# Each template has a workflow_call twin under .github/workflows/ that a
-# consumer repo can call instead of carrying the full copy. Until the
-# templates themselves become callers, the two must not drift: everything
-# from `jobs:` down is byte-identical.
+# --- Callers: each template calls its reusable workflow ---
+# A caller holds only what must stay per repository. It has to name the
+# reusable workflow on this repository's default branch, pass the auth
+# secret, and grant exactly the permissions the called job declares: fewer
+# makes the run invalid, more widens the token for nothing.
+perms() { grep -oE '^ +(contents|pull-requests|issues|id-token|actions): (read|write)' "$1" | sed 's/^ *//' | sort -u; }
 for f in claude.yml claude-code-review.yml claude-smoke-test.yml; do
-  r=".github/workflows/reusable-$f"
+  r="$RW/reusable-$f"
   [ -f "$r" ] || fail "$r missing"
   grep -q '^  workflow_call:' "$r" || fail "$r must be triggered by workflow_call"
-  grep -q '^      CLAUDE_CODE_OAUTH_TOKEN:' "$r" || fail "$r must declare the auth secret it receives"
-  cmp -s <(sed -n '/^jobs:/,$p' "$T/$f") <(sed -n '/^jobs:/,$p' "$r") \
-    || fail "$r drifted from $T/$f (jobs must be identical)"
+  grep -qE '^      (CLAUDE_CODE_OAUTH_TOKEN|ANTHROPIC_API_KEY):' "$r" || fail "$r must declare the auth secret it receives"
+  grep -qF "uses: $SLUG/.github/workflows/reusable-$f@main" "$T/$f" || fail "$f template must call $SLUG/.github/workflows/reusable-$f@main"
+  grep -qE '^      (CLAUDE_CODE_OAUTH_TOKEN|ANTHROPIC_API_KEY): \$\{\{ secrets\.' "$T/$f" || fail "$f template must pass the auth secret to the called workflow"
+  grep -q 'runs-on:' "$T/$f" && fail "$f template must stay a caller (no job steps of its own)"
+  [ "$(perms "$T/$f")" = "$(perms "$r")" ] || fail "$f template permissions must equal those of the job in $r"
 done
-ok "reusable workflows match templates"
+ok "templates call the reusable workflows"
 
 # --- Fix: workflows must self-load the factory plugin (Action ignores repo settings.json) ---
-grep -q "factory@$MKT" plugins/factory/templates/claude.yml || fail "claude.yml template must load factory@$MKT via plugins input"
-grep -q "factory@$MKT" plugins/factory/templates/claude-code-review.yml || fail "review template must load factory@$MKT via plugins input"
-grep -q "github.com/$SLUG" plugins/factory/templates/claude.yml || fail "claude.yml template must reference the $SLUG marketplace URL"
-grep -q "github.com/$SLUG" plugins/factory/templates/claude-code-review.yml || fail "review template must reference the $SLUG marketplace URL"
+grep -q "factory@$MKT" "$RW/reusable-claude.yml" || fail "claude.yml template must load factory@$MKT via plugins input"
+grep -q "factory@$MKT" "$RW/reusable-claude-code-review.yml" || fail "review template must load factory@$MKT via plugins input"
+grep -q "github.com/$SLUG" "$RW/reusable-claude.yml" || fail "claude.yml template must reference the $SLUG marketplace URL"
+grep -q "github.com/$SLUG" "$RW/reusable-claude-code-review.yml" || fail "review template must reference the $SLUG marketplace URL"
 ok "workflow plugin self-loading (repo $SLUG)"
 
 # --- Fix: agent workflows run subagents in the foreground ---
 for f in claude.yml claude-code-review.yml; do
-  grep -q '"CLAUDE_CODE_DISABLE_BACKGROUND_TASKS": "1"' "$T/$f" || fail "$f template must disable background tasks via the settings input"
+  grep -q '"CLAUDE_CODE_DISABLE_BACKGROUND_TASKS": "1"' "$RW/reusable-$f" || fail "$f template must disable background tasks via the settings input"
 done
-grep -q 'Async agent launched' "$T/claude-code-review.yml" || fail "the posted-nothing report must name backgrounded subagents as a cause"
+grep -q 'Async agent launched' "$RW/reusable-claude-code-review.yml" || fail "the posted-nothing report must name backgrounded subagents as a cause"
 ok "agent workflows disable background subagents"
-grep -q 'minimizeComment' "$T/claude-code-review.yml" || fail "review template must collapse superseded review comments"
+grep -q 'minimizeComment' "$RW/reusable-claude-code-review.yml" || fail "review template must collapse superseded review comments"
 ok "review template collapses superseded reviews"
 
 # --- Propagation + operations doc ---
@@ -235,7 +241,7 @@ grep -q 'factory:standard:begin' plugins/factory/hooks/protect-main.sh || fail "
 ok "plugin hooks (protect-main)"
 
 # --- Round-2 wiring: sticky review comment, init canary, decisions rows ---
-grep -q 'use_sticky_comment: true' plugins/factory/templates/claude-code-review.yml || fail "review template must use a sticky comment"
+grep -q 'use_sticky_comment: true' "$RW/reusable-claude-code-review.yml" || fail "review template must use a sticky comment"
 grep -q 'Init canary' .github/prompts/frontier-audit.md || fail "frontier-audit prompt must carry the init canary"
 # A merged/released claim decides whether the fleet adopts something, so the
 # prompt must require the API field, not a date read off a PR page.
@@ -248,17 +254,17 @@ ok "round-2 wiring (sticky review, canary, decisions rows)"
 
 # --- CI self-reporting: failing runs explain themselves ---
 for f in claude.yml claude-code-review.yml claude-smoke-test.yml; do
-  grep -q 'factory:ci-self-report' "$T/$f" || fail "$f must carry the self-report mechanism"
+  grep -q 'factory:ci-self-report' "$RW/reusable-$f" || fail "$f must carry the self-report mechanism"
 done
-grep -q 'pull-requests: write' "$T/claude-code-review.yml" || fail "review template needs pull-requests:write for the self-report comment (PR comments use this scope, not issues:write)"
-grep -q 'issues: write' "$T/claude-smoke-test.yml" || fail "smoke template needs issues:write for the health issue"
-grep -q 'anti-tamper' "$T/claude-code-review.yml" || fail "review assertion must discriminate the anti-tamper skip"
+grep -q 'pull-requests: write' "$RW/reusable-claude-code-review.yml" || fail "review template needs pull-requests:write for the self-report comment (PR comments use this scope, not issues:write)"
+grep -q 'issues: write' "$RW/reusable-claude-smoke-test.yml" || fail "smoke template needs issues:write for the health issue"
+grep -q 'anti-tamper' "$RW/reusable-claude-code-review.yml" || fail "review assertion must discriminate the anti-tamper skip"
 # The skip is the action working as designed, so it reports green with a
 # notice; red on this step must keep meaning "something is wrong".
-grep -q '::notice::Review skipped' "$T/claude-code-review.yml" || fail "review assertion must report the anti-tamper skip green (::notice), not red"
-grep -q '::error::Anti-tamper' "$T/claude-code-review.yml" && fail "the anti-tamper skip must not emit ::error; a red that means 'nothing is wrong' erodes the signal"
+grep -q '::notice::Review skipped' "$RW/reusable-claude-code-review.yml" || fail "review assertion must report the anti-tamper skip green (::notice), not red"
+grep -q '::error::Anti-tamper' "$RW/reusable-claude-code-review.yml" && fail "the anti-tamper skip must not emit ::error; a red that means 'nothing is wrong' erodes the signal"
 for sig in '::error::Silent failure' '::error::Dead-on-arrival' '::error::Review produced no posted artifact'; do
-  grep -qF "$sig" "$T/claude-code-review.yml" || fail "review assertion lost a genuine red case: $sig"
+  grep -qF "$sig" "$RW/reusable-claude-code-review.yml" || fail "review assertion lost a genuine red case: $sig"
 done
 grep -q 'Self-reports' plugins/factory/skills/ci-agent-ops/SKILL.md || fail "ci-agent-ops must document the self-reports"
 ok "CI self-reporting"
@@ -269,10 +275,10 @@ ok "CI self-reporting"
 # that in its own body, so the gate fires, nothing is posted, and the artifact
 # assertion turns a healthy run red. The job's `if:` is the only eligibility
 # decision this workflow delegates; the prompt has to say so.
-grep -q 'eligibility gate' "$T/claude-code-review.yml" || fail "review prompt must override /code-review's eligibility gate (a declined review posts nothing and the artifact assertion turns it red)"
+grep -q 'eligibility gate' "$RW/reusable-claude-code-review.yml" || fail "review prompt must override /code-review's eligibility gate (a declined review posts nothing and the artifact assertion turns it red)"
 # Blocked from posting and chose not to post are the same symptom with opposite
 # fixes; a report that names only one sends the operator at the wrong thing.
-grep -q 'Zero denials' "$T/claude-code-review.yml" || fail "the posted-nothing report must tell zero denials (agent declined) apart from denials (agent blocked)"
+grep -q 'Zero denials' "$RW/reusable-claude-code-review.yml" || fail "the posted-nothing report must tell zero denials (agent declined) apart from denials (agent blocked)"
 ok "review eligibility override"
 
 # --- Role contracts: instructions × permissions must reconcile ---
@@ -291,7 +297,7 @@ fi
 # The reviewer reads an untrusted diff and holds no contents write. Its
 # allowlist must cover diff inspection + posting and stop there: bare Bash or
 # Bash(gh:*) would hand it gh api, which no prefix can pin to one endpoint.
-RA=$(grep -o -- '--allowedTools "[^"]*"' "$T/claude-code-review.yml" | sed 's/^--allowedTools "//; s/"$//')
+RA=$(grep -o -- '--allowedTools "[^"]*"' "$RW/reusable-claude-code-review.yml" | sed 's/^--allowedTools "//; s/"$//')
 [ -n "$RA" ] || fail "review workflow must pin a scoped --allowedTools (load-bearing: SECURITY-MODEL.md)"
 if printf '%s' "$RA" | tr ',' '\n' | grep -qxE 'Bash|Bash\(gh:\*\)'; then
   fail "review allowlist must stay scoped: no bare Bash, no Bash(gh:*)"
@@ -302,7 +308,7 @@ printf '%s' "$RA" | tr ',' '\n' | grep -qx 'mcp__github_inline_comment__create_i
   || fail "review allowlist must name mcp__github_inline_comment__create_inline_comment (findings have no inline path without it)"
 # Since claude-code-action v1.0.273 sessions start in auto mode, where an
 # allowlist is advisory; only an explicit default permission mode keeps it a bound.
-grep -q -- "claude_args: '[^']*--permission-mode default" "$T/claude-code-review.yml" \
+grep -q -- "claude_args: '[^']*--permission-mode default" "$RW/reusable-claude-code-review.yml" \
   || fail "review workflow must pin --permission-mode default (auto mode makes --allowedTools advisory)"
 grep -q -- '--permission-mode default' "$FA" \
   || fail "frontier-audit must pin --permission-mode default (auto mode makes --allowedTools advisory)"

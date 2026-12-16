@@ -42,6 +42,11 @@ If identical, report "already current" and skip.
 | `templates/MEMORY.md.tmpl` | `docs/memory/MEMORY.md` |
 | `templates/ci-claude-silent-failures.md` | `docs/memory/ci-claude-silent-failures.md` |
 
+The three workflow templates are callers. Each runs its job from a
+reusable workflow in the marketplace repo, so stamp them as they are: do
+not inline the job, and do not change the `uses:` line or the
+`permissions:` block.
+
 For `.claude/settings.json`, if the target exists, MERGE instead of replace:
 add the template's `extraKnownMarketplaces` entry and its `enabledPlugins`
 entries (the template is the source of truth for the marketplace and plugin

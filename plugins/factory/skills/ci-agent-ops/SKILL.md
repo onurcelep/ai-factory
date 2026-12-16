@@ -8,6 +8,17 @@ description: Operating and diagnosing the @claude CI pipeline. Use when a @claud
 How to read, verify, and debug the @claude GitHub Action pipeline. Written
 from a real multi-cause outage; every rule below was paid for.
 
+## Where the workflows live
+
+The `claude*.yml` files in a stamped repo are callers: triggers, a
+permission ceiling and a `uses:` line. The job, its model pin, its
+allowlist and its assertion steps run from
+`.github/workflows/reusable-claude*.yml` on the marketplace repo's default
+branch. A run's log names the exact file and commit on its `Uses:` line.
+A fix to a job is a PR on the marketplace repo and reaches every repo at
+its next run; only triggers and the permission ceiling are changed in the
+repo itself.
+
 ## Health signals (never trust the check color)
 
 The action can report a green check on a run that did nothing. Judge health
@@ -53,6 +64,9 @@ by artifacts and by the result JSON in the run log:
   action refuses to run and produces an instant no-artifact run. The
   trigger is the difference, not the edit: a PR stacked on a branch that
   edits the workflow is skipped too, without touching the file itself.
+  The file compared is the repo's caller. A change to the reusable
+  workflow in the marketplace repo causes no skip in other repos, and a
+  PR there that changes it is reviewed by the version on its `main`.
   This is NOT a token failure: do not rotate anything. Since 0.6.11 the review assertion reports this case **green**
   with a `::notice` plus a self-report comment saying the review was
   skipped (before that it was a deliberate red, which taught operators to
@@ -89,10 +103,10 @@ before one of them has named the cause:
    repos' runs blipped simultaneously and both succeeded on retry, via a
    "@claude please retry" comment). Only a failure that *reproduces* on
    retry warrants the investigation below.
-1. **Surface the error:** add `show_full_output: true` to the workflow and
-   merge it (the action refuses branch-modified workflows even via
-   workflow_dispatch, so this must land on the default branch). Read the
-   SDK stream in the next run's log.
+1. **Surface the error:** add `show_full_output: true` to the action step
+   in the reusable workflow on the marketplace repo and merge it there.
+   It applies to every repo's next run, so revert it once you have the
+   log. Read the SDK stream in the next run's log.
 2. **Suspect the OAuth token first:** `CLAUDE_CODE_OAUTH_TOKEN` going bad
    produces exactly this signature. Rotate with `claude setup-token`, then
    `gh secret set CLAUDE_CODE_OAUTH_TOKEN -R <repo>`.

@@ -33,9 +33,11 @@ BLOCKED instead of guessing), **factory-reviewer** (Sonnet, scoped
 review/fix), **factory-researcher** (Opus, decision-ready research). Live
 in `plugins/factory/agents/`.
 
-Workflow pins live in `.github/workflows/claude.yml` (Sonnet, turn-capped)
-and `.github/workflows/claude-code-review.yml` (Opus). Keep pins and this
-policy in sync when either changes.
+Workflow pins live in the marketplace repo's reusable workflows,
+`.github/workflows/reusable-claude.yml` (Sonnet, turn-capped) and
+`.github/workflows/reusable-claude-code-review.yml` (Opus). The
+`claude*.yml` files in a stamped repo are callers and carry no pin. Keep
+pins and this policy in sync when either changes.
 
 ## Single source of truth for pinned values
 

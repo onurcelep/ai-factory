@@ -5,20 +5,21 @@ who has never seen this system. This is the *keep it healthy* half of the
 documentation pair; the *use it well* half — daily work inside a stamped
 repo — is [WORKING.md](WORKING.md).
 
-## The mental model: four channels
+## The mental model: five channels
 
-Everything ai-factory ships travels on exactly one of four channels. When
+Everything ai-factory ships travels on exactly one of five channels. When
 something changes, ask "which channel does it ride?" — that determines
 what, if anything, you do.
 
 | What changed in ai-factory | Channel | Reaches CI agents | Reaches local sessions | You do |
 |---|---|---|---|---|
 | **Plugin content** — skills, agents, hooks (`plugins/factory/{skills,agents,hooks}/`) | Plugin marketplace | Automatically, next @claude run (workflows fetch the plugin fresh every run) | After `claude plugin update factory@<marketplace>` (or the periodic cache refresh) | Nothing per repo; update the local plugin per machine, and refresh the account's copy for cloud sessions ([convergence table](#convergence-time-per-environment)) |
-| A **template** (`plugins/factory/templates/`) | `/factory-update`, per repo | After the update PR merges | Same | Merge the auto-filed update PR (or run `/factory-update` manually) |
+| A **workflow job** — responder, review, smoke test (`.github/workflows/reusable-claude*.yml`) | Reusable workflow, called from each repo | Automatically, next run of the repo's caller | Not applicable | Nothing per repo ([rollback and pin](#a-workflow-change-on-main-breaks-ci-agents)) |
+| A **template** — workflow callers, settings, the `CLAUDE.md` block (`plugins/factory/templates/`) | `/factory-update`, per repo | After the update PR merges | Same | Merge the auto-filed update PR (or run `/factory-update` manually) |
 | A **seeded memory** (`templates/*.md` fact files) | `/factory-init`, new repos only | On repos initialized after the change | Same | Nothing — existing repos own their memory files |
 | Repo content (`## Project`, `docs/memory/`, code) | None — repo-owned | — | — | Factory never touches it |
 
-The skills row is the one with no version gate: an edit on `main` reaches
+The first two rows have no version gate: an edit on `main` reaches
 the whole fleet at each environment's next turnover, with no release step.
 That is deliberate (freshness over ceremony), but it needs a rollback
 story and a stability escape hatch — see
@@ -105,7 +106,10 @@ skips with a notice — propagation is opt-in.
 stays the human checkpoint it has always been
 ([SECURITY-MODEL.md](SECURITY-MODEL.md) invariant 2).
 
-**Local edits to a stamped workflow are kept.** A workflow file that is
+**Local edits to a stamped caller are kept.** The stamped workflow files
+are callers: triggers, a permission ceiling and a `uses:` line. The job
+they run is not in the repo, so a repo cannot edit it; a repo that needs
+a different job stops calling and carries its own workflow. A caller that is
 no longer a template copy gets the template change three-way merged into
 it (`git merge-file`, with the template the repo was stamped from as the
 merge base). The PR is titled `factory-update to <version> (local edits
@@ -180,9 +184,9 @@ kept narrow.
 
 The version is the propagation trigger and comparison key, so it tracks
 **template state only**: bump it when anything under
-`plugins/factory/templates/` changes, and don't bump it for skill- or
-doc-only changes — skills reach every CI agent on their next run without
-a release, and a version bump would file stamp-only update PRs in every
+`plugins/factory/templates/` changes, and don't bump it for skill-,
+workflow-job- or doc-only changes — skills and reusable workflows reach
+every CI agent on their next run without a release, and a version bump would file stamp-only update PRs in every
 repo for no delivered change.
 
 This rule is enforced, not just documented. The **Version Guard**
@@ -266,8 +270,8 @@ day a transition happens:
    first (`release-flow`, `ci-agent-ops`). A new-model regression here means
    the skill's wording leaned on the old model's judgment: tighten the
    instructions until it passes, don't wait for a fleet incident.
-3. **Re-check model pins.** Workflow templates pin models by name
-   (`claude.yml`, `claude-code-review.yml`); agent definitions pin tiers.
+3. **Re-check model pins.** The reusable workflows pin models by name
+   (`reusable-claude.yml`, `reusable-claude-code-review.yml`); agent definitions pin tiers.
    Deprecated names fail loudly, but a *renamed cheaper tier* can leave
    judgment work under-modeled — review pins against the `model-routing`
    skill's policy, bump the plugin version, and let propagation carry the
@@ -278,7 +282,7 @@ day a transition happens:
 ## Rolling back a bad skill, and pinning against one
 
 Skills auto-propagate from `main` with no version gate (the skills row of
-the four-channel table above). That trades a release step for a rollback
+the five-channel table above). That trades a release step for a rollback
 story. Here is the whole story, and the one opt-in that buys a repo
 stability if it wants it.
 
@@ -301,6 +305,19 @@ The Action's input validator rejects any URL that does not end in `.git`
 sha suffix is accepted and a CI run cannot be pointed at a pinned ref. The
 marketplace a CI agent sees is always `main`. Ref-pinning the CI channel is
 **not supported upstream**; reverting `main` is the mechanism.
+
+### A workflow change on main breaks CI agents
+
+The same lever, for the same reason: every caller runs
+`reusable-claude*.yml@main`, so the fix is a revert PR on `main` here, and
+each repo is healthy again at its next run. A run already executing
+finishes on the version it started with.
+
+A repo that must not follow `main` pins its callers: replace `@main` in
+the `uses:` lines of its three `claude*.yml` files with a commit SHA of
+this repo. That repo then takes workflow changes only when someone moves
+the pin, and `/factory-update` will show the pin as a local edit to keep.
+Unlike the skills channel, this pin does hold for CI.
 
 ### Convergence time per environment
 
@@ -388,7 +405,7 @@ missing artifact:
   message matches the dead-on-arrival signature (`is_error:true` /
   `num_turns:1` / `total_cost_usd:0`). Run it manually from the Actions
   tab right after any token / secret / App change.
-- **Post-run assertions** in `claude.yml` and `claude-code-review.yml`
+- **Post-run assertions** in the responder and review jobs
   — after the action step, an assertion parses the same `execution_file`
   and fails on that exact three-way conjunction, so a dead token turns
   the very first affected run red instead of green. Honest failures
