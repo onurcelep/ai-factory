@@ -1,0 +1,34 @@
+{
+  "extraKnownMarketplaces": {
+    "earlier-name": {
+      "source": {
+        "source": "github",
+        "repo": "example/earlier-repo",
+        "ref": "v0.6.0"
+      }
+    },
+    "some-market": {
+      "source": {
+        "source": "github",
+        "repo": "example/other"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "factory@earlier-name": true,
+    "some-other-plugin@some-market": true
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": ": factory:cloud-plugins; echo old",
+            "timeout": 120
+          }
+        ]
+      }
+    ]
+  }
+}

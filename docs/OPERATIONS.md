@@ -1,4 +1,4 @@
-# Operating ai-factory
+# Operating plasmid
 
 The one page that answers "what do I run, and when". Written for someone
 who has never seen this system. This is the *keep it healthy* half of the
@@ -7,11 +7,11 @@ repo — is [WORKING.md](WORKING.md).
 
 ## The mental model: five channels
 
-Everything ai-factory ships travels on exactly one of five channels. When
+Everything plasmid ships travels on exactly one of five channels. When
 something changes, ask "which channel does it ride?" — that determines
 what, if anything, you do.
 
-| What changed in ai-factory | Channel | Reaches CI agents | Reaches local sessions | You do |
+| What changed in plasmid | Channel | Reaches CI agents | Reaches local sessions | You do |
 |---|---|---|---|---|
 | **Plugin content** — skills, agents, hooks (`plugins/factory/{skills,agents,hooks}/`) | Plugin marketplace | Automatically, next @claude run (workflows install the plugin fresh every run, from the commit their caller names, `main` by default) | After `claude plugin update factory@<marketplace>` (or the periodic cache refresh) | Nothing per repo; update the local plugin per machine. Cloud sessions reinstall it at every start ([convergence table](#convergence-time-per-environment)) |
 | A **workflow job** — responder, review, smoke test (`.github/workflows/reusable-claude*.yml`) | Reusable workflow, called from each repo | Automatically, next run of the repo's caller | Not applicable | Nothing per repo ([rollback and pin](#a-workflow-change-on-main-breaks-ci-agents)) |
@@ -44,7 +44,7 @@ with write access does **not** let them spend your `CLAUDE_CODE_OAUTH_TOKEN`
 until you explicitly extend `CLAUDE_TRUSTED_ACTORS` (see
 [SECURITY-MODEL.md § The `CLAUDE_TRUSTED_ACTORS` gate](SECURITY-MODEL.md#the-claude_trusted_actors-gate-write-access--token-spend)).
 
-### Onboard an existing repo (created before ai-factory)
+### Onboard an existing repo (created before plasmid)
 
 Same command. `/factory-init` is designed for this case:
 
@@ -61,7 +61,7 @@ After onboarding, the repo is maintained exactly like a new one.
 ### Maintain a stamped repo
 
 **Target: nothing.** With the propagation workflow enabled (below), a
-template change on ai-factory's main opens a `factory-update to <version>`
+template change on plasmid's main opens a `factory-update to <version>`
 PR in every stale repo, workflow files included. Your only recurring job
 is the merge button. A repo whose stamped files the mechanical stamp
 cannot reconcile gets the `@claude` update issue instead, with the reason
@@ -96,7 +96,7 @@ Done. On every merge to main that touches `plugins/factory/templates/**`
 your repos for the factory stamp, compares versions, and for each stale
 repo clones it, runs the mechanical stamp
 (`scripts/lib/factory_stamp.py`, the same reference implementation the
-golden tests pin), commits on `factory-update/<version>` as "ai-factory
+golden tests pin), commits on `factory-update/<version>` as "plasmid
 propagation", pushes, and opens the `factory-update to <version>` PR.
 Reruns for the same version update that branch and PR in place
 (force-with-lease on that branch only). Without the secret, the workflow
@@ -163,7 +163,7 @@ What you get: the PR is titled `factory-update to <version> (rebaseline)`
 and its body carries the unified diff of every overwritten file, old against
 new (truncated at 300 lines), so the local edits being dropped are in front
 of you at review time. Read that diff before merging. Anything worth keeping
-is re-applied on top of the PR, or belongs in ai-factory's template so the
+is re-applied on top of the PR, or belongs in plasmid's template so the
 whole fleet gets it.
 
 Rebaseline never happens on the scheduled or push trigger: discarding a
@@ -374,10 +374,10 @@ to a **branch or tag** (a `ref`) in its committed `.claude/settings.json`:
 ```json
 {
   "extraKnownMarketplaces": {
-    "onur": {
+    "plasmid": {
       "source": {
         "source": "github",
-        "repo": "onurcelep/ai-factory",
+        "repo": "onurcelep/plasmid",
         "ref": "v0.5.0"
       }
     }

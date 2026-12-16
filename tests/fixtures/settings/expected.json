@@ -6,7 +6,7 @@
   },
   "enabledPlugins": {
     "some-other-plugin@some-market": true,
-    "factory@onur": true,
+    "factory@plasmid": true,
     "superpowers@claude-plugins-official": true
   },
   "hooks": {
@@ -23,7 +23,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": ": factory:cloud-plugins; [ \"$CLAUDE_CODE_REMOTE\" = \"true\" ] || exit 0; { claude plugin marketplace add onurcelep/ai-factory; claude plugin marketplace update onur; claude plugin uninstall factory@onur; claude plugin install factory@onur; } >/tmp/factory-cloud-plugins.log 2>&1; exit 0",
+            "command": ": factory:cloud-plugins; [ \"$CLAUDE_CODE_REMOTE\" = \"true\" ] || exit 0; { claude plugin marketplace add onurcelep/plasmid; claude plugin marketplace update plasmid; claude plugin uninstall factory@plasmid; claude plugin install factory@plasmid; } >/tmp/factory-cloud-plugins.log 2>&1; exit 0",
             "timeout": 120
           }
         ]
@@ -31,10 +31,10 @@
     ]
   },
   "extraKnownMarketplaces": {
-    "onur": {
+    "plasmid": {
       "source": {
         "source": "github",
-        "repo": "onurcelep/ai-factory"
+        "repo": "onurcelep/plasmid"
       }
     }
   }

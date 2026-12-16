@@ -103,7 +103,7 @@ jobs:
           # stripped from the runner's checkout), so plugins must be
           # self-loaded via these inputs rather than relying on settings.json.
           plugin_marketplaces: ${{ runner.temp }}/factory-marketplace
-          plugins: 'factory@onur'
+          plugins: 'factory@plasmid'
           additional_permissions: |
             actions: read
 

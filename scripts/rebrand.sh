@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Point this ai-factory fork at your own GitHub repo and marketplace name.
+# Point this plasmid fork at your own GitHub repo and marketplace name.
 #
 # Usage: scripts/rebrand.sh <github-owner>/<repo> [marketplace-name]
 #
@@ -40,6 +40,7 @@ for f in .claude-plugin/marketplace.json \
          tests/fixtures/settings/expected.json \
          tests/fixtures/settings/pinned-expected.json \
          tests/fixtures/settings/pinned-input.json \
+         tests/fixtures/settings/renamed-expected.json \
          README.md \
          docs/FORKING.md \
          docs/OPERATIONS.md; do

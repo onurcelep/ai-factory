@@ -1,4 +1,4 @@
-# ai-factory — agent notes
+# plasmid — agent notes
 
 This repo IS the standard other repos get stamped with: a skill edit or
 a change to a reusable workflow here reaches every CI agent in the fleet

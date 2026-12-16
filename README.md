@@ -1,15 +1,22 @@
-# ai-factory
+# plasmid
 
-Make any GitHub repository agent-ready in one command. This repo is both a
-Claude Code **plugin marketplace** (shared skills that update everywhere at
-once), a **template source** (settings, CLAUDE.md and short workflow
-callers stamped into each repo) and the home of the **reusable workflows**
-those callers run. It exists because hand-copying that setup across repos is
-how drift happens.
+Set up AI coding agents once, for all your repositories.
+
+Workflows, rules and skills come from one place. A fix reaches every
+repository on its own or as a pull request you merge, and a run that was
+green but did nothing is reported. Works with Claude Code and GitHub.
+
+This repo is three things at once: a Claude Code **plugin marketplace**
+(shared skills), a **template source** (settings, CLAUDE.md and short
+workflow callers stamped into each repo) and the home of the **reusable
+workflows** those callers run.
+
+The name: a plasmid is a small ring of DNA that bacteria pass to each
+other, giving the receiver a new ability. Formerly `ai-factory`.
 
 ## Why
 
-![Before and after. Without ai-factory every repository carries its own copy of the workflows, rules and agent setup, and a fix is made once per repository. With it there is one source: a fix is made once and reaches every repository](docs/images/ai-factory-why.svg)
+![Before and after. Without plasmid every repository carries its own copy of the workflows, rules and agent setup, and a fix is made once per repository. With it there is one source: a fix is made once and reaches every repository](docs/images/plasmid-why.svg)
 
 A stamped repo gets you, in plain terms:
 
@@ -31,7 +38,7 @@ own [eval suite](evals/README.md), and `rebrand.sh` turns a fork into
 *your* standard in one command. You are not adopting a framework; you are
 forking a working setup with its reasoning attached.
 
-Marketplace **`onur`** · plugin **`factory`** · public on purpose (remote
+Marketplace **`plasmid`** · plugin **`factory`** · public on purpose (remote
 marketplace fetches need no token; nothing here ever contains a secret).
 
 ## Where to go
@@ -51,8 +58,8 @@ marketplace fetches need no token; nothing here ever contains a secret).
 
 ```bash
 # one-time, per machine
-claude  →  /plugin marketplace add onurcelep/ai-factory
-claude plugin install factory@onur
+claude  →  /plugin marketplace add onurcelep/plasmid
+claude plugin install factory@plasmid
 
 # one-time, per claude.ai account — only for your process layer in cloud
 # sessions (factory installs itself there, from the stamped repo)
@@ -62,7 +69,7 @@ claude.ai/customize/plugins  →  enable superpowers
 cd my-project && git init
 claude  →  /factory-init      # stamps everything, prints the manual steps
 
-# after templates change in ai-factory
+# after templates change in plasmid
 claude  →  /factory-update    # per repo — or enable auto-propagation
 claude  →  /factory-status    # fleet check: which repos are stale
 ```
@@ -92,7 +99,7 @@ for anything missing — reading ahead just saves the round trip.
 
 ## How it works
 
-![Flow from ai-factory to a repository and its agents: templates are stamped into the repository and updated by pull request, workflow jobs and skills go straight to the agents at every run or session start, agents read the repository's rules and memory and hand back pull requests that a human merges](docs/images/ai-factory-system.svg)
+![Flow from plasmid to a repository and its agents: templates are stamped into the repository and updated by pull request, workflow jobs and skills go straight to the agents at every run or session start, agents read the repository's rules and memory and hand back pull requests that a human merges](docs/images/plasmid-system.svg)
 
 Three layers with different update semantics:
 
@@ -112,7 +119,7 @@ marketplace and plugin entries in the repo's `.claude/settings.json`** but
 does run its hooks (verified live, 2026-12-16), and the `@claude`
 Action **strips that file** altogether (verified live, 2026-07-08):
 
-![How each part of ai-factory reaches a stamped repository: skills and workflow jobs on their own, stamped files as a pull request, the repository's own content never](docs/images/ai-factory-updates.svg)
+![How each part of plasmid reaches a stamped repository: skills and workflow jobs on their own, stamped files as a pull request, the repository's own content never](docs/images/plasmid-updates.svg)
 
 How the plugin gets installed in each place:
 
@@ -122,7 +129,7 @@ How the plugin gets installed in each place:
   adds the marketplace and reinstalls `factory`. The file's own plugin
   entries install nothing there.
 - **`@claude` GitHub Action:** by the reusable workflow the repo's
-  `claude*.yml` calls. It checks ai-factory out at the called commit and
+  `claude*.yml` calls. It checks plasmid out at the called commit and
   installs the plugin from that checkout.
 
 All three read the same `CLAUDE.md`: the standard block plus the repo's
@@ -145,7 +152,7 @@ actually behaves as promised — details in
 ## Repo layout
 
 ```
-ai-factory/
+plasmid/
 ├── plugins/factory/        # everything agents receive: skills (auto-updating),
 │                           #   templates (version-gated snapshots), routed
 │                           #   agents, protect-main hook

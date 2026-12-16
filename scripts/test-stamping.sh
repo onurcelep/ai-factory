@@ -136,6 +136,26 @@ ok "settings/merge preserves repo keys and adds template wiring"
 cmp -s "$TMP/settings.json" "$TMP/settings2.json" || fail "settings/merge not idempotent"
 ok "settings/merge idempotent"
 
+# --- Case 5b: a marketplace rename leaves no second copy of the plugin ---
+"${STAMP[@]}" merge-settings --template "$ST" --target "$FX/settings/renamed-input.json" >"$TMP/renamed.json"
+check_or_regen "settings/renamed-merge" "$FX/settings/renamed-expected.json" "$TMP/renamed.json"
+python3 - "$TMP/renamed.json" "$ST" <<'PY' || fail "settings/renamed-merge left the earlier marketplace wiring behind"
+import json, sys
+merged = json.load(open(sys.argv[1])); tmpl = json.load(open(sys.argv[2]))
+mkt = next(iter(tmpl["extraKnownMarketplaces"]))
+assert "factory@earlier-name" not in merged["enabledPlugins"], "old plugin entry kept"
+assert "earlier-name" not in merged["extraKnownMarketplaces"], "old marketplace kept"
+assert merged["enabledPlugins"]["factory@" + mkt] is True, "new plugin entry missing"
+assert merged["extraKnownMarketplaces"][mkt]["source"].get("ref") == "v0.6.0", "ref pin not carried over"
+assert merged["enabledPlugins"]["some-other-plugin@some-market"] is True, "repo plugin dropped"
+assert "some-market" in merged["extraKnownMarketplaces"], "repo marketplace dropped"
+assert len(merged["hooks"]["SessionStart"]) == 1, "old cloud hook kept next to the new one"
+PY
+ok "settings/renamed-merge drops the earlier marketplace and keeps its pin"
+"${STAMP[@]}" merge-settings --template "$ST" --target "$TMP/renamed.json" >"$TMP/renamed2.json"
+cmp -s "$TMP/renamed.json" "$TMP/renamed2.json" || fail "settings/renamed-merge not idempotent"
+ok "settings/renamed-merge idempotent"
+
 # --- Case 6: settings.json merge preserves a consumer's marketplace source pin ---
 # The stability pin is the `ref` (branch/tag; a marketplace source does not
 # honor `sha`). merge-settings preserves every repo-owned source key, so a

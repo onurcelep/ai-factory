@@ -1,0 +1,35 @@
+{
+  "extraKnownMarketplaces": {
+    "some-market": {
+      "source": {
+        "source": "github",
+        "repo": "example/other"
+      }
+    },
+    "plasmid": {
+      "source": {
+        "source": "github",
+        "repo": "onurcelep/plasmid",
+        "ref": "v0.6.0"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "some-other-plugin@some-market": true,
+    "factory@plasmid": true,
+    "superpowers@claude-plugins-official": true
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": ": factory:cloud-plugins; [ \"$CLAUDE_CODE_REMOTE\" = \"true\" ] || exit 0; { claude plugin marketplace add onurcelep/plasmid#v0.6.0; claude plugin marketplace update plasmid; claude plugin uninstall factory@plasmid; claude plugin install factory@plasmid; } >/tmp/factory-cloud-plugins.log 2>&1; exit 0",
+            "timeout": 120
+          }
+        ]
+      }
+    ]
+  }
+}

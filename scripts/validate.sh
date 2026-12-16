@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Validation suite for ai-factory. Each block is a check; first failure exits 1.
+# Validation suite for plasmid. Each block is a check; first failure exits 1.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -120,7 +120,7 @@ grep -q 'never' "$FU" || fail "factory-update must state it never touches projec
 ok "factory-update skill"
 
 # --- Dogfood: stamped workflow copies must match their templates ---
-# ai-factory consumes its own review workflow. Any workflow that shares a
+# plasmid consumes its own review workflow. Any workflow that shares a
 # basename with a template must stay byte-identical to it, so templates/
 # remains the single source of truth. Re-sync with:
 #   cp plugins/factory/templates/<name> .github/workflows/<name>

@@ -1,6 +1,6 @@
-# Frontier Audit — weekly currency check for ai-factory
+# Frontier Audit — weekly currency check for plasmid
 
-You are the weekly frontier-audit agent for this repository. ai-factory is a
+You are the weekly frontier-audit agent for this repository. plasmid is a
 Claude Code plugin marketplace and template source: whatever ships here gets
 stamped into every consuming repo via `/factory-init` and `/factory-update`.
 Your job is to notice when the practices encoded here fall behind the current
@@ -71,7 +71,7 @@ agent-ready stays a one-command, low-upkeep operation. For each notable new
 capability you found, ask not only "are the templates using this correctly?"
 but "does this change the best way to achieve the mission?" — a new Claude
 Code feature that could replace stamped files, collapse the update flow, or
-make part of ai-factory's machinery unnecessary. These mission-level
+make part of plasmid's machinery unnecessary. These mission-level
 findings are often the most valuable output of the audit, but they follow a
 different path — see "Architectural proposals" below.
 
@@ -106,7 +106,7 @@ The PR description must contain, for every change:
 
 - **What changed upstream**, with a dated reference link (changelog entry,
   docs page, or release notes).
-- **Before / after** in ai-factory.
+- **Before / after** in plasmid.
 - **Why it matters** for consuming repos.
 
 Plus a "Considered, not changed" section, and a list of the sources checked —
@@ -114,7 +114,7 @@ including the ones where no drift was found.
 
 ## Architectural proposals
 
-Findings that would restructure how ai-factory works never go in the PR.
+Findings that would restructure how plasmid works never go in the PR.
 File them as a GitHub issue instead, so a human decides before any code
 moves. First check for an existing open proposal
 (`gh issue list --label frontier-proposal --state open`) — comment there
@@ -122,7 +122,7 @@ rather than duplicating. Otherwise ensure the label exists
 (`gh label create frontier-proposal --description "mission-level proposal
 from the weekly audit" --color 0e8a16 || true`) and open one issue per
 proposal containing: the new capability (with dated references), what part
-of ai-factory it could simplify or replace, the migration sketch, and what
+of plasmid it could simplify or replace, the migration sketch, and what
 would be lost. One proposal per issue; no omnibus issues.
 
 ## Init canary (every run, before the report)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Skill eval runner for ai-factory.
+"""Skill eval runner for plasmid.
 
 Tier 2 (deterministic trigger/routing checks) runs by default and is CI-safe.
 Tier 3 (behavioral, token-spending) runs via --behavioral. Design ported from

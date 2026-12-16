@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reference implementation of ai-factory's *mechanical* stamping semantics.
+"""Reference implementation of plasmid's *mechanical* stamping semantics.
 
 The /factory-init and /factory-update skills are natural-language programs run
 by an LLM. Their prose describes several purely mechanical transforms that must
@@ -124,6 +124,7 @@ def merge_settings(target: dict, template: dict) -> dict:
     a repo may have added is preserved defensively but has no effect. Template
     wins for everything else in the entry.
     """
+    _drop_superseded_marketplaces(target, template)
     for key in ("extraKnownMarketplaces", "enabledPlugins"):
         merged = dict(target.get(key, {}))
         for name, entry in template.get(key, {}).items():
@@ -146,6 +147,36 @@ def merge_settings(target: dict, template: dict) -> dict:
             _pin_hook(g, target["extraKnownMarketplaces"]) for g in groups]
         target["hooks"] = hooks
     return target
+
+
+def _drop_superseded_marketplaces(target: dict, template: dict) -> None:
+    """Remove the plugin's entry under a marketplace name the template no
+    longer uses, as left behind when the marketplace is renamed. Two enabled
+    plugins of the same name collide, so the template's entry has to be the
+    only one. The old marketplace entry goes with it unless another enabled
+    plugin still comes from it, and a `ref` pin it carried moves to the
+    template's marketplace, because the pin is the repo's choice.
+    """
+    current = {k for k in template.get("enabledPlugins", {})}
+    plugins = target.get("enabledPlugins", {})
+    markets = target.get("extraKnownMarketplaces", {})
+    for key in [k for k in plugins if k not in current]:
+        name, _, market = key.partition("@")
+        new = [c.partition("@")[2] for c in current
+               if c.partition("@")[0] == name]
+        if not new:
+            continue  # not a plugin the template ships; repo-owned
+        del plugins[key]
+        if any(k.endswith("@" + market) for k in plugins):
+            continue
+        old = markets.pop(market, None)
+        pin = {k: v for k, v in (old or {}).get("source", {}).items()
+               if k in ("ref", "sha")} if isinstance(old, dict) else {}
+        if pin and new[0] not in markets:
+            entry = json.loads(json.dumps(
+                template.get("extraKnownMarketplaces", {}).get(new[0], {})))
+            entry["source"] = {**entry.get("source", {}), **pin}
+            markets[new[0]] = entry
 
 
 # Marks a hook group as template-owned, so an update replaces it instead of
