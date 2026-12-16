@@ -136,7 +136,46 @@ def merge_settings(target: dict, template: dict) -> dict:
                 entry["source"] = {**entry.get("source", {}), **pin}
             merged[name] = entry
         target[key] = merged
+
+    # Hooks: the template owns only the groups it tags; every other hook the
+    # repo configured stays, in place, ahead of the template's.
+    for event, groups in template.get("hooks", {}).items():
+        hooks = dict(target.get("hooks", {}))
+        kept = [g for g in hooks.get(event, []) if not _is_factory_hook(g)]
+        hooks[event] = kept + [
+            _pin_hook(g, target["extraKnownMarketplaces"]) for g in groups]
+        target["hooks"] = hooks
     return target
+
+
+# Marks a hook group as template-owned, so an update replaces it instead of
+# appending a second copy. It is a shell no-op at the start of the command.
+HOOK_TAG = "factory:cloud-plugins"
+
+
+def _is_factory_hook(group) -> bool:
+    return isinstance(group, dict) and any(
+        isinstance(h, dict) and HOOK_TAG in str(h.get("command", ""))
+        for h in group.get("hooks", []))
+
+
+def _pin_hook(group: dict, marketplaces: dict) -> dict:
+    """Carry a repo's marketplace `ref` pin into the hook that adds the
+    marketplace in cloud sessions, so the pin holds there as it does locally.
+    """
+    group = json.loads(json.dumps(group))  # deep copy; the template is reused
+    for entry in marketplaces.values():
+        source = entry.get("source", {}) if isinstance(entry, dict) else {}
+        repo, ref = source.get("repo"), source.get("ref")
+        if not (repo and ref):
+            continue
+        pattern = re.compile(
+            r"(marketplace add %s)(?![\w./#-])" % re.escape(repo))
+        for h in group.get("hooks", []):
+            if isinstance(h, dict) and isinstance(h.get("command"), str):
+                h["command"] = pattern.sub(lambda m: f"{m.group(1)}#{ref}",
+                                           h["command"])
+    return group
 
 
 def merge_workflow(base: str, ours: str, theirs: str) -> tuple[str, bool]:

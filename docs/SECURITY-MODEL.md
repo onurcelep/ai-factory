@@ -96,6 +96,22 @@ This is the position the plugin already holds: skills fetched from `main`
 instruct the same agents at every run. Reusable workflows extend it from
 what the agents are told to how they are launched.
 
+## The cloud plugin hook: what a stamped repo runs at session start
+
+The stamped `.claude/settings.json` carries one `SessionStart` hook. In a
+Claude Code cloud session it adds the marketplace and reinstalls the
+`factory` plugin; anywhere else it exits at once (it checks
+`CLAUDE_CODE_REMOTE`). It widens no trust boundary: a local session already
+loads the same plugin from the same marketplace through the entries in
+that file, and the hook installs nothing else. What it does change is who
+has to act. A cloud session started on a stamped repo runs that
+marketplace's current skills without the user having enabled anything on
+their account, so a bad merge to the marketplace's `main` reaches cloud
+sessions at their next start, as it reaches CI. A repo that wants to hold
+back pins a `ref` ([OPERATIONS.md](OPERATIONS.md)). The hook cannot fail a
+session: it ends with `exit 0`, and when the marketplace is unreachable
+the session starts without the plugin.
+
 ## The `CLAUDE_TRUSTED_ACTORS` gate: write access ≠ token spend
 
 GitHub write access and "may run agents on the repo owner's

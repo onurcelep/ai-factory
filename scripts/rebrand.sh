@@ -46,6 +46,7 @@ for f in .claude-plugin/marketplace.json \
   sed -i.bak \
     -e "s|$OLD_SLUG|$NEW_SLUG|g" \
     -e "s|factory@$OLD_MKT|factory@$NEW_MKT|g" \
+    -e "s|marketplace update $OLD_MKT;|marketplace update $NEW_MKT;|g" \
     -e "s|\"$OLD_MKT\"|\"$NEW_MKT\"|g" \
     -e "s|\`$OLD_MKT\`|\`$NEW_MKT\`|g" \
     "$f"

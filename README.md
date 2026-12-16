@@ -52,10 +52,9 @@ marketplace fetches need no token; nothing here ever contains a secret).
 claude  →  /plugin marketplace add onurcelep/ai-factory
 claude plugin install factory@onur
 
-# one-time, per claude.ai account — only if you use cloud sessions
-claude.ai/customize/plugins  →  add marketplace onurcelep/ai-factory,
-                                 enable factory (and your process layer),
-                                 turn on "Sync automatically"
+# one-time, per claude.ai account — only for your process layer in cloud
+# sessions (factory installs itself there, from the stamped repo)
+claude.ai/customize/plugins  →  enable superpowers
 
 # per repo
 cd my-project && git init
@@ -104,8 +103,8 @@ repo's own rules and hard-won knowledge — is never touched.
 
 Config reaches each environment by a different road, because remote agents
 never see `~/.claude`, a cloud session **installs no plugins from the
-repo's `.claude/settings.json`** (neither the marketplace it declares nor
-the plugins it enables; verified live, 2026-12-16), and the `@claude`
+marketplace and plugin entries in the repo's `.claude/settings.json`** but
+does run its hooks (verified live, 2026-12-16), and the `@claude`
 Action **strips that file** altogether (verified live, 2026-07-08):
 
 ```mermaid
@@ -116,14 +115,14 @@ flowchart TD
         L1["~/.claude/settings.json<br/>extraKnownMarketplaces + enabledPlugins"]
     end
     subgraph CLOUD["Claude Code cloud session"]
-        C1["claude.ai account<br/>marketplace added + plugin enabled, once<br/>(the repo's settings.json is not used for plugins)"]
+        C1["SessionStart hook in .claude/settings.json<br/>adds the marketplace, reinstalls factory<br/>(the file's own plugin entries install nothing here)"]
     end
     subgraph GHA["@claude GitHub Action"]
         G1["workflow inputs in claude*.yml:<br/>plugin_marketplaces + plugins<br/>(settings.json is stripped here)"]
     end
 
     L1 -->|installs factory@onur| AF
-    C1 -->|syncs factory + superpowers<br/>as name@synced| AF
+    C1 -->|installs factory@onur| AF
     G1 -->|installs factory@onur| AF
 
     CM["repo CLAUDE.md<br/>(standard block + ## Project)"] --- LOCAL
@@ -131,10 +130,12 @@ flowchart TD
     CM --- GHA
 ```
 
-The cloud road is per account, not per repo: without the one-time account
-step a cloud session still loads `CLAUDE.md` and `docs/memory/` from the
-clone, but none of the `factory:*` skills or routed agents the standard
-block points at.
+The hook runs at the start of every cloud session and reinstalls `factory`
+from the marketplace's current state, so nobody sets anything up per
+account for it and a skill change is there at the next session. Other
+plugins the file enables, such as the process layer, are not installed by
+the hook: a cloud session has them only if they are enabled on the user's
+claude.ai account.
 
 The skills themselves are tested, not assumed: trigger/routing evals gate
 every PR, and behavioral evals verify that an agent *following* a skill

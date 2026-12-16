@@ -53,6 +53,12 @@ entries (the template is the source of truth for the marketplace and plugin
 names), preserving everything else in the file — including any `ref` pin
 (branch/tag) on the marketplace source (repo-owned; a marketplace source
 honors `ref` but not `sha` — see `factory_stamp.py merge-settings`).
+Also add the template's `SessionStart` hook group, the one whose command
+starts with `: factory:cloud-plugins`: it installs the plugin in cloud
+sessions, which ignore the two entries above. Keep every hook the repo
+already has, replace an older group carrying that tag, and if the
+marketplace source has a `ref`, write it into the hook's
+`marketplace add <repo>` argument as `<repo>#<ref>`.
 
 For `docs/memory/MEMORY.md` and the seeded fact file, create only if
 missing. If either already exists, leave it completely untouched — after
@@ -126,19 +132,12 @@ cloud-session steps:
    write access does not get to spend your `CLAUDE_CODE_OAUTH_TOKEN` until
    you run `gh variable set CLAUDE_TRUSTED_ACTORS --body "alice,bob"`. See
    `docs/SECURITY-MODEL.md`'s `CLAUDE_TRUSTED_ACTORS` section.
-6. Only if you use Claude Code cloud sessions, once per claude.ai account
-   (not per repo): at https://claude.ai/customize/plugins add the
-   marketplace named by `extraKnownMarketplaces.<name>.source.repo` in the
-   stamped `.claude/settings.json` and enable `factory`, plus any other
-   plugin that file enables that you want there. A cloud session installs
-   no plugins from the repo's settings file, so without this step it loads
-   `CLAUDE.md` and `docs/memory/` but none of the `factory:*` skills. The
-   repo cannot verify this step; every user who runs cloud sessions does
-   it once for themselves. The account keeps a snapshot of the
-   marketplace. Under Manage marketplaces on the same page, turn on
-   "Sync automatically" so that merged pull requests in the marketplace
-   repo refresh it; "Check for updates" refreshes it by hand, which a
-   direct push to the default branch still needs.
+6. Only if you use Claude Code cloud sessions and want the other plugins
+   the stamped `.claude/settings.json` enables there (the process layer):
+   enable them once per claude.ai account at
+   https://claude.ai/customize/plugins. `factory` itself needs no account
+   step: the stamped `SessionStart` hook installs it at the start of every
+   cloud session.
 
 ## 7. Report
 

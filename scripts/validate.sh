@@ -46,6 +46,20 @@ SLUG=$(python3 -c "import json; print(json.load(open('$T/settings.json'))['extra
   || fail "settings.json must wire marketplace '$MKT' to a github repo"
 [ -n "$SLUG" ] || fail "settings.json marketplace '$MKT' must name a repo slug"
 grep -q "\"factory@$MKT\": true" "$T/settings.json" || fail "settings.json must enable factory@$MKT"
+# Cloud sessions install no plugins from this file's marketplace and plugin
+# entries, so a SessionStart hook does it there. It has to be tagged (the
+# stamp replaces tagged groups on update), limited to cloud sessions, unable
+# to fail a session, and it must reinstall rather than update: the plugin
+# version does not change with a skill edit, so an update would keep the copy
+# a restored environment already holds.
+HOOK=$(python3 -c "import json; print(' '.join(h['command'] for g in json.load(open('$T/settings.json'))['hooks']['SessionStart'] for h in g['hooks']))" 2>/dev/null) \
+  || fail "settings.json must carry the SessionStart hook for cloud sessions"
+case "$HOOK" in *'factory:cloud-plugins'*) ;; *) fail "the cloud hook must carry the factory:cloud-plugins tag" ;; esac
+case "$HOOK" in *'"$CLAUDE_CODE_REMOTE" = "true" ] || exit 0'*) ;; *) fail "the cloud hook must do nothing outside cloud sessions" ;; esac
+case "$HOOK" in *"marketplace add $SLUG;"*) ;; *) fail "the cloud hook must add the $SLUG marketplace" ;; esac
+case "$HOOK" in *"marketplace update $MKT;"*) ;; *) fail "the cloud hook must refresh marketplace '$MKT'" ;; esac
+case "$HOOK" in *"plugin uninstall factory@$MKT;"*"plugin install factory@$MKT;"*) ;; *) fail "the cloud hook must reinstall factory@$MKT (uninstall, then install)" ;; esac
+case "$HOOK" in *'; exit 0') ;; *) fail "the cloud hook must end with exit 0 (it may never fail a session)" ;; esac
 # factory@$MKT is the only structurally required plugin. Additional enabled
 # plugins (the shipped template also enables superpowers as the author's
 # default process layer) are allowed but intentionally not required by name,

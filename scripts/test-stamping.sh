@@ -126,6 +126,9 @@ for k, v in tmpl["enabledPlugins"].items():
     assert merged["enabledPlugins"].get(k) == v, f"template plugin {k} missing"
 for k, v in tmpl["extraKnownMarketplaces"].items():
     assert merged["extraKnownMarketplaces"].get(k) == v, f"template marketplace {k} missing"
+groups = merged["hooks"]["SessionStart"]
+assert groups[0]["hooks"][0]["command"] == "echo repo-owned", "repo hook dropped or reordered"
+assert groups[1:] == tmpl["hooks"]["SessionStart"], "template hook missing or duplicated"
 PY
 ok "settings/merge preserves repo keys and adds template wiring"
 # Idempotency: merging the already-merged file again changes nothing.
@@ -146,6 +149,9 @@ src = list(json.load(open(sys.argv[1]))["extraKnownMarketplaces"].values())[0]["
 assert src.get("ref") == "v0.5.0", "ref pin dropped"
 assert src.get("sha", "").startswith("0123456789"), "sha pin dropped"
 PYEOF
+# The pin has to hold in cloud sessions too, where the hook adds the marketplace.
+grep -qE 'marketplace add [^ ;]+#v0\.5\.0;' "$TMP/pinned.json" \
+  || fail "settings/pinned-merge must carry the ref pin into the cloud hook"
 ok "settings/pinned-merge preserves the stability pin"
 # Idempotency
 "${STAMP[@]}" merge-settings --template "$ST" --target "$TMP/pinned.json" >"$TMP/pinned2.json"
