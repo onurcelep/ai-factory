@@ -7,7 +7,7 @@ callers stamped into each repo) and the home of the **reusable workflows**
 those callers run. It exists because hand-copying that setup across repos is
 how drift happens.
 
-![What ai-factory holds, what a stamped repository gets from it, and the three places agents then work in that repository](docs/images/ai-factory-system.svg)
+![Flow from ai-factory to a repository and its agents: templates are stamped into the repository and updated by pull request, workflow jobs and skills go straight to the agents at every run or session start, agents read the repository's rules and memory and hand back pull requests that a human merges](docs/images/ai-factory-system.svg)
 
 ## Why
 
