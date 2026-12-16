@@ -56,9 +56,11 @@ touching:
 The two diagrams in the README are generated from the `.d2` files in
 `docs/images/` with [D2](https://d2lang.com); the icons they use are in
 `docs/images/icons/`. Edit the `.d2` file, render it with the command in
-its first lines, and commit the `.svg` with it. They are fixed grids
-without arrows: one box per thing a reader has to know, one row per
-layer.
+its first lines, and commit the `.svg` with it. The first is a flow: who
+hands what to whom, with solid blue arrows for what arrives on its own
+and dashed grey ones for what arrives as a pull request. The second is a
+fixed grid without arrows, one row per layer. In both, one box per thing
+a reader has to know.
 
 ## PR flow
 

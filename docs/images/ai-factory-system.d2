@@ -1,15 +1,10 @@
 # Source of ai-factory-system.svg
-# Render: d2 --theme 0 --pad 24 ai-factory-system.d2 ai-factory-system.svg
-#
-# Fixed grid. Every row is 960 wide: 3 * 312 + 2 * 12, or 4 * 231 + 3 * 12.
+# Render: d2 --layout elk --elk-nodeNodeBetweenLayers 45 --elk-padding "[top=44,left=28,bottom=28,right=28]" --theme 0 --pad 24 ai-factory-system.d2 ai-factory-system.svg
 
-grid-columns: 1
-grid-gap: 14
+direction: down
 
 classes: {
-  layer: {
-    grid-rows: 1
-    grid-gap: 12
+  group: {
     style: {
       border-radius: 8
       fill: "#f4f4f1"
@@ -20,6 +15,8 @@ classes: {
     }
   }
   item: {
+    width: 200
+    height: 92
     icon.near: top-center
     label.near: bottom-center
     style: {
@@ -27,11 +24,13 @@ classes: {
       fill: "#ffffff"
       stroke: "#8a8a85"
       font-color: "#1a1a18"
-      font-size: 15
+      font-size: 14
       bold: false
     }
   }
   key: {
+    width: 200
+    height: 92
     icon.near: top-center
     label.near: bottom-center
     style: {
@@ -40,11 +39,13 @@ classes: {
       stroke: "#2a78d6"
       stroke-width: 2
       font-color: "#1a1a18"
-      font-size: 15
+      font-size: 14
       bold: true
     }
   }
   own: {
+    width: 200
+    height: 92
     icon.near: top-center
     label.near: bottom-center
     style: {
@@ -53,35 +54,51 @@ classes: {
       stroke: "#a9a9a3"
       stroke-dash: 3
       font-color: "#55554f"
-      font-size: 15
+      font-size: 14
       bold: false
+    }
+  }
+  auto: {
+    style: {
+      stroke: "#2a78d6"
+      stroke-width: 2
+      font-color: "#1f5fae"
+      font-size: 14
+    }
+  }
+  pr: {
+    style: {
+      stroke: "#6b6b66"
+      stroke-width: 2
+      stroke-dash: 4
+      font-color: "#3d3d39"
+      font-size: 14
     }
   }
 }
 
 factory: "ai-factory: one public repository that holds the standard" {
-  class: layer
-  skills: "Skills and agents\n(a Claude Code plugin)" {class: key; width: 312; icon: ./icons/book-blue.svg}
-  jobs: "Workflow jobs\n(reusable GitHub workflows)" {class: key; width: 312; icon: ./icons/gear-blue.svg}
-  templates: "Templates\n(files stamped into a repository)" {class: key; width: 312; icon: ./icons/stamp-blue.svg}
+  class: group
+  templates: "Templates" {class: key; icon: ./icons/stamp-blue.svg}
+  jobs: "Workflow jobs" {class: key; icon: ./icons/gear-blue.svg}
+  skills: "Skills and agents" {class: key; icon: ./icons/book-blue.svg}
 }
 
-repo: "Your repository, after one command: /factory-init" {
-  class: layer
-  callers: "Workflow callers\n(three short files)" {class: item; width: 231; icon: ./icons/call.svg}
-  settings: "Settings\n(which plugin to load)" {class: item; width: 231; icon: ./icons/plug.svg}
-  claude: "CLAUDE.md\n(shared rules)" {class: item; width: 231; icon: ./icons/file.svg}
-  own: "Your code, your rules,\nyour agent memory" {class: own; width: 231; icon: ./icons/code.svg}
+repo: "Your repository" {
+  class: group
+  stamped: "Stamped files\ncallers, settings, CLAUDE.md" {class: item; icon: ./icons/file.svg}
+  own: "Your code, rules\nand agent memory" {class: own; icon: ./icons/code.svg}
 }
 
-agents: "Agents that then work in it, all with the same skills, rules and memory" {
-  class: layer
-  local: "Local session\n(you, at your machine)" {class: item; width: 312; icon: ./icons/laptop.svg}
-  cloud: "Cloud session\n(long, hands-off work)" {class: item; width: 312; icon: ./icons/cloud.svg}
-  ci: "GitHub Action\n(@claude on an issue, review on every PR)" {class: item; width: 312; icon: ./icons/pipeline.svg}
+agents: "Agents working in your repository" {
+  class: group
+  ci: "GitHub Action\n@claude, PR review" {class: item; icon: ./icons/pipeline.svg}
+  cloud: "Cloud session" {class: item; icon: ./icons/cloud.svg}
+  local: "Local session" {class: item; icon: ./icons/laptop.svg}
 }
 
-guard: "What stays yours" {
-  class: layer
-  merge: "Agents open pull requests. A human merges every one; no agent can touch main." {class: item; width: 960; icon: ./icons/merge.svg}
-}
+factory.templates -> repo.stamped: "stamped once,\nthen updated by pull request" {class: pr}
+factory.jobs -> agents.ci: "run from here\nat every run" {class: auto}
+factory.skills -> agents: "installed at every\nrun or session start" {class: auto}
+repo -> agents: "rules and memory\nread from the clone" {class: auto}
+agents -> repo: "pull requests;\na human merges" {class: pr}
