@@ -130,8 +130,10 @@ cloud-session steps:
    `CLAUDE.md` and `docs/memory/` but none of the `factory:*` skills. The
    repo cannot verify this step; every user who runs cloud sessions does
    it once for themselves. The account keeps a snapshot of the
-   marketplace: after the marketplace repo changes, refresh it with
-   "Check for updates" under Manage marketplaces on the same page.
+   marketplace. Under Manage marketplaces on the same page, turn on
+   "Sync automatically" so that merged pull requests in the marketplace
+   repo refresh it; "Check for updates" refreshes it by hand, which a
+   direct push to the default branch still needs.
 
 ## 7. Report
 
