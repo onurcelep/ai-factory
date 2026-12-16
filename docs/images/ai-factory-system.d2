@@ -3,8 +3,10 @@
 #
 # Fixed grid with spacer cells, so that every arrow is straight:
 #   Templates sits above Stamped files, Workflow jobs above GitHub Action,
-#   Skills above the two sessions.
-#   top row    12 + 230 + 12 + 502 + 12 + 190 + 12 + 392 + 12 = 1374
+#   Skills above the two sessions. Kept near 1020 wide so that the text
+#   stays readable at the width of a README column.
+#   top row    12 + 210 + 12 + 230 + 12 + 170 + 12 + 352 + 12 = 1022
+#   bottom row (12 + 210 + 12) + 230 + (12 + 3 * 170 + 2 * 12 + 12) = 1022
 #   bottom row (12 + 230 + 12 + 190 + 12) + 300 + (12 + 3 * 190 + 2 * 12 + 12) = 1374
 
 grid-columns: 1
@@ -19,7 +21,7 @@ classes: {
       fill: "#f4f4f1"
       stroke: "#c9c9c3"
       font-color: "#55554f"
-      font-size: 15
+      font-size: 17
       bold: false
     }
   }
@@ -31,7 +33,7 @@ classes: {
     }
   }
   item: {
-    height: 96
+    height: 104
     icon.near: top-center
     label.near: bottom-center
     style: {
@@ -39,12 +41,12 @@ classes: {
       fill: "#ffffff"
       stroke: "#8a8a85"
       font-color: "#1a1a18"
-      font-size: 14
+      font-size: 17
       bold: false
     }
   }
   key: {
-    height: 96
+    height: 104
     icon.near: top-center
     label.near: bottom-center
     style: {
@@ -53,12 +55,12 @@ classes: {
       stroke: "#2a78d6"
       stroke-width: 2
       font-color: "#1a1a18"
-      font-size: 14
+      font-size: 17
       bold: true
     }
   }
   own: {
-    height: 96
+    height: 104
     icon.near: top-center
     label.near: bottom-center
     style: {
@@ -67,7 +69,7 @@ classes: {
       stroke: "#a9a9a3"
       stroke-dash: 3
       font-color: "#55554f"
-      font-size: 14
+      font-size: 17
       bold: false
     }
   }
@@ -76,7 +78,7 @@ classes: {
       stroke: "#2a78d6"
       stroke-width: 2
       font-color: "#1f5fae"
-      font-size: 14
+      font-size: 17
       italic: false
     }
   }
@@ -86,7 +88,7 @@ classes: {
       stroke-width: 2
       stroke-dash: 4
       font-color: "#3d3d39"
-      font-size: 14
+      font-size: 17
       italic: false
     }
   }
@@ -94,13 +96,13 @@ classes: {
 
 factory: "ai-factory: one public repository that holds the standard" {
   class: group
-  templates: "Templates" {class: key; width: 230; icon: ./icons/stamp-blue.svg}
-  gap: {class: space; width: 502}
-  jobs: "Workflow jobs" {class: key; width: 190; icon: ./icons/gear-blue.svg}
-  skills: "Skills and agents" {class: key; width: 392; icon: ./icons/book-blue.svg}
+  templates: "Templates" {class: key; width: 210; icon: ./icons/stamp-blue.svg}
+  gap: {class: space; width: 230}
+  jobs: "Workflow jobs" {class: key; width: 170; icon: ./icons/gear-blue.svg}
+  skills: "Skills and agents" {class: key; width: 352; icon: ./icons/book-blue.svg}
 }
 
-between: {class: space; height: 104}
+between: {class: space; height: 120}
 
 row: {
   class: space
@@ -109,21 +111,20 @@ row: {
   repo: "Your repository" {
     class: group
     label.near: bottom-center
-    stamped: "Stamped files\ncallers, settings, CLAUDE.md" {class: item; width: 230; icon: ./icons/file.svg}
-    own: "Your code, rules\nand agent memory" {class: own; width: 190; icon: ./icons/code.svg}
+    stamped: "Stamped files\nplus your own code" {class: item; width: 210; icon: ./icons/file.svg}
   }
-  gap: {class: space; width: 300}
+  gap: {class: space; width: 230}
   agents: "Agents working in your repository" {
     class: group
     label.near: bottom-center
-    ci: "GitHub Action\n@claude, PR review" {class: item; width: 190; icon: ./icons/pipeline.svg}
-    cloud: "Cloud session" {class: item; width: 190; icon: ./icons/cloud.svg}
-    local: "Local session" {class: item; width: 190; icon: ./icons/laptop.svg}
+    ci: "GitHub Action" {class: item; width: 170; icon: ./icons/pipeline.svg}
+    cloud: "Cloud session" {class: item; width: 170; icon: ./icons/cloud.svg}
+    local: "Local session" {class: item; width: 170; icon: ./icons/laptop.svg}
   }
 }
 
-factory.templates -> row.repo.stamped: "stamped once, then\nupdated by pull request" {class: pr}
-factory.jobs -> row.agents.ci: "run from here at every\nrun; install the skills" {class: auto}
+factory.templates -> row.repo.stamped: "stamped once,\nthen updated by\npull request" {class: pr}
+factory.jobs -> row.agents.ci: "run from here\nat every run" {class: auto}
 factory.skills -> row.agents.cloud: "loaded in\nevery session" {class: auto}
 factory.skills -> row.agents.local: {class: auto}
-row.repo <-> row.agents: "rules and memory  →\n←  pull requests; a human merges" {class: pr; style.stroke-dash: 0}
+row.repo <-> row.agents: "rules and memory  →\n←  pull requests,\nmerged by a human" {class: pr; style.stroke-dash: 0}
