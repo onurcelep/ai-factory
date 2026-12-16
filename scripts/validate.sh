@@ -107,6 +107,21 @@ for w in .github/workflows/*.yml; do
 done
 ok "dogfooded workflows match templates"
 
+# --- Reusable workflows: same jobs as the stamped templates ---
+# Each template has a workflow_call twin under .github/workflows/ that a
+# consumer repo can call instead of carrying the full copy. Until the
+# templates themselves become callers, the two must not drift: everything
+# from `jobs:` down is byte-identical.
+for f in claude.yml claude-code-review.yml claude-smoke-test.yml; do
+  r=".github/workflows/reusable-$f"
+  [ -f "$r" ] || fail "$r missing"
+  grep -q '^  workflow_call:' "$r" || fail "$r must be triggered by workflow_call"
+  grep -q '^      CLAUDE_CODE_OAUTH_TOKEN:' "$r" || fail "$r must declare the auth secret it receives"
+  cmp -s <(sed -n '/^jobs:/,$p' "$T/$f") <(sed -n '/^jobs:/,$p' "$r") \
+    || fail "$r drifted from $T/$f (jobs must be identical)"
+done
+ok "reusable workflows match templates"
+
 # --- Fix: workflows must self-load the factory plugin (Action ignores repo settings.json) ---
 grep -q "factory@$MKT" plugins/factory/templates/claude.yml || fail "claude.yml template must load factory@$MKT via plugins input"
 grep -q "factory@$MKT" plugins/factory/templates/claude-code-review.yml || fail "review template must load factory@$MKT via plugins input"
