@@ -307,7 +307,7 @@ marketplace a CI agent sees is always `main`. Ref-pinning the CI channel is
 | Environment | How it fetches skills | Time to pick up the revert | In-flight work |
 |---|---|---|---|
 | `@claude` GitHub Action (CI agents) | fresh `marketplace add` + `plugin install` at the start of **every** run — no cache, no pin | **Next `@claude` run** after the revert merges | A run already executing keeps the bad skill until it ends |
-| Claude Code **cloud** session | plugin fetched at session start | **Next new session** | An open session keeps the bad skill for its whole lifetime |
+| Claude Code **cloud** session | plugin synced from the user's claude.ai account at session start ([README § How it works](../README.md#how-it-works)) | **A new session**, once the account's copy of the marketplace has refreshed — how soon that follows a merge is not verified | An open session keeps the bad skill for its whole lifetime |
 | Claude Code **local** session | cached plugin, refreshed on `claude plugin update` or the periodic cache refresh | After `claude plugin update factory@<marketplace>` (or the next periodic refresh), **per machine** | An open session keeps the bad skill for its whole lifetime |
 
 The fleet is healthy once the revert PR is merged **and** every environment
@@ -347,19 +347,22 @@ The pin **survives `/factory-update`**: the settings merge treats a
 marketplace source's `ref` as repo-owned and never removes it
 (`scripts/lib/factory_stamp.py merge-settings`, golden-tested).
 
-**This escape hatch covers local and cloud sessions only.** The `@claude`
+**This escape hatch covers local sessions only.** The `@claude`
 Action cannot honor it — its `plugin_marketplaces` input takes a bare
 `.git` URL (above), so a pinned consumer still gets `main`-tracking skills
-in CI. There is therefore no per-repo way to freeze CI today; keeping
+in CI. A cloud session does not read the repo's marketplace entry either:
+it gets the plugin from the user's claude.ai account, and whether a
+marketplace added there can be pinned to a ref is not verified. There is
+therefore no per-repo way to freeze CI or cloud sessions today; keeping
 ai-factory's `main` known-good (the revert runbook above) is the
-fleet-wide control, and per-repo pinning is a local/cloud comfort layer on
+fleet-wide control, and per-repo pinning is a local comfort layer on
 top of it.
 
 **Why there is no `stable`-tag release channel.** The tempting design —
 have workflows fetch the marketplace at a moving `stable` tag and promote
 `main → stable` deliberately — cannot work for CI, because the Action's
 `plugin_marketplaces` input rejects a pinned ref (above). A `stable` tag
-would gate only the local/cloud half of the fleet while CI kept tracking
+would gate only local sessions while CI kept tracking
 `main`, so it would add a promotion ritual without actually protecting the
 channel that matters most. Rejected in favor of the revert runbook, which
 is one lever that covers the whole fleet.

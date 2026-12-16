@@ -17,7 +17,7 @@ ability:
 |---|---|---|
 | Well-specified and delegable — you could write the acceptance criteria in a couple of sentences | **GitHub issue, tag `@claude`** | You get a reviewed PR without holding a session open; the turn-capped responder is built for scoped tasks |
 | Exploratory, interactive, or fuzzy — design work, debugging, anything where the next step depends on the last answer | **Local Claude Code session** | You are the feedback loop; this is also where your process layer (brainstorming, planning, TDD skills) does its best work |
-| Long-running and hands-off — a refactor or migration you want to review in the morning, not watch | **Cloud session** | Fire and forget; same rules and memory load there too |
+| Long-running and hands-off — a refactor or migration you want to review in the morning, not watch | **Cloud session** | Fire and forget; same rules and memory load there too. The `factory:*` skills load only after the one-time account step ([README § Quick start](../README.md#quick-start)) |
 | Reviewing a PR | **Nothing — it's automatic** | Every PR gets a once-per-PR review from the strongest model; add a local `/code-review` pass yourself for anything gnarly |
 
 Two failure modes to avoid: driving a vague, twenty-questions design

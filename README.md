@@ -51,6 +51,10 @@ marketplace fetches need no token; nothing here ever contains a secret).
 claude  →  /plugin marketplace add onurcelep/ai-factory
 claude plugin install factory@onur
 
+# one-time, per claude.ai account — only if you use cloud sessions
+claude.ai/customize/plugins  →  add marketplace onurcelep/ai-factory,
+                                 enable factory (and your process layer)
+
 # per repo
 cd my-project && git init
 claude  →  /factory-init      # stamps everything, prints the manual steps
@@ -96,8 +100,10 @@ the marker-fenced standard block, and the `## Project` section — the
 repo's own rules and hard-won knowledge — is never touched.
 
 Config reaches each environment by a different road, because remote agents
-never see `~/.claude` and the `@claude` Action additionally **strips the
-repo's `.claude/settings.json`** (verified live, 2026-07-08):
+never see `~/.claude`, a cloud session **installs no plugins from the
+repo's `.claude/settings.json`** (neither the marketplace it declares nor
+the plugins it enables; verified live, 2026-12-16), and the `@claude`
+Action **strips that file** altogether (verified live, 2026-07-08):
 
 ```mermaid
 flowchart TD
@@ -107,20 +113,25 @@ flowchart TD
         L1["~/.claude/settings.json<br/>extraKnownMarketplaces + enabledPlugins"]
     end
     subgraph CLOUD["Claude Code cloud session"]
-        C1[".claude/settings.json<br/>(committed in the repo)"]
+        C1["claude.ai account<br/>marketplace added + plugin enabled, once<br/>(the repo's settings.json is not used for plugins)"]
     end
     subgraph GHA["@claude GitHub Action"]
         G1["workflow inputs in claude*.yml:<br/>plugin_marketplaces + plugins<br/>(settings.json is stripped here)"]
     end
 
     L1 -->|installs factory@onur| AF
-    C1 -->|installs factory@onur + superpowers| AF
+    C1 -->|syncs factory as factory@synced| AF
     G1 -->|installs factory@onur| AF
 
     CM["repo CLAUDE.md<br/>(standard block + ## Project)"] --- LOCAL
     CM --- CLOUD
     CM --- GHA
 ```
+
+The cloud road is per account, not per repo: without the one-time account
+step a cloud session still loads `CLAUDE.md` and `docs/memory/` from the
+clone, but none of the `factory:*` skills or routed agents the standard
+block points at.
 
 The skills themselves are tested, not assumed: trigger/routing evals gate
 every PR, and behavioral evals verify that an agent *following* a skill

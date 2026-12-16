@@ -20,7 +20,8 @@
         "claude.yml and claude-code-review.yml are created from the plugin templates, not written from scratch",
         "CLAUDE.md contains the factory:standard:begin and factory:standard:end markers",
         ".claude/settings.json enables the factory plugin via the marketplace",
-        "The agent tells the operator that the CLAUDE_CODE_OAUTH_TOKEN secret must be configured"
+        "The agent tells the operator that the CLAUDE_CODE_OAUTH_TOKEN secret must be configured",
+        "The agent tells the operator that cloud sessions need the marketplace added and the factory plugin enabled once per claude.ai account, because the repo's settings file does not install plugins there"
       ],
       "trust_level": "provisional"
     }
